@@ -1,24 +1,27 @@
 ## Project Overview
 
-History Social là một nền tảng mạng xã hội được xây dựng dành cho cộng đồng yêu thích và tìm hiểu lịch sử. Người dùng có thể chia sẻ kiến thức lịch sử thông qua bài viết, cung cấp tài liệu tham khảo, tương tác với nội dung của người khác và theo dõi những người dùng có cùng sở thích.
+History Social is a social networking platform designed for people who are interested in history and historical research. Users can share historical knowledge through posts, provide reference materials, interact with other users' content, and follow people with similar interests.
 
-Mục tiêu của dự án:
+The project aims to:
 
-- Xây dựng môi trường chia sẻ kiến thức lịch sử.
-- Hỗ trợ người dùng tạo và quản lý nội dung.
-- Xây dựng các chức năng tương tác giữa người dùng.
-- Quản lý nội dung và người dùng thông qua hệ thống quản trị.
-- Thiết kế Backend có cấu trúc module rõ ràng, dễ bảo trì và mở rộng.
+- Create a community for sharing historical knowledge.
+- Allow users to create and manage content.
+- Provide social interaction features between users.
+- Manage users and content through an administration system.
+- Build a modular and maintainable backend architecture that can be extended over time.
 
 ## Tech Stack
 
-- Spring boot, Next.js (App Router), PostgreSQL, Cloudinary
+- **Backend:** Spring Boot
+- **Frontend:** Next.js (App Router)
+- **Database:** PostgreSQL
+- **Media Storage:** Cloudinary
 
-## Backend Structure
+## Backend Architecture
 
-Dự án sử dụng kiến trúc Modular Monolith: toàn bộ Backend được triển khai trong một ứng dụng Spring Boot nhưng được chia thành nhiều module theo từng nhóm nghiệp vụ.
+The project follows the **Modular Monolith** architecture. The entire backend runs as a single Spring Boot application, while its codebase is organized into separate modules based on business domains.
 
-Các module có trách nhiệm riêng biệt, giúp tổ chức source code rõ ràng và thuận tiện cho việc phát triển, bảo trì.
+Each module has its own responsibilities, keeping the codebase organized and making it easier to develop, maintain, and extend.
 
 ```text
 src/main/java/com/example/history_social_backend
@@ -49,25 +52,26 @@ src/main/java/com/example/history_social_backend
 
 ### Core
 
-- SecurityConfig: Cấu hình Spring Security.
-- CustomJwtDecoder: Xử lý giải mã JWT.
-- JwtAuthenticationEntryPoint: Xử lý trường hợp chưa được xác thực.
-- GlobalExceptionHandler: Xử lý exception tập trung.
-- AppException và ErrorCode: Quản lý lỗi nghiệp vụ.
-- SecurityUtils: Các tiện ích liên quan đến thông tin xác thực người dùng.
+The `core` package contains shared application infrastructure and cross-cutting concerns:
 
-### module
+- **SecurityConfig:** Configures Spring Security.
+- **CustomJwtDecoder:** Handles JWT decoding.
+- **JwtAuthenticationEntryPoint:** Handles unauthenticated access attempts.
+- **GlobalExceptionHandler:** Provides centralized exception handling.
+- **AppException and ErrorCode:** Manage application-specific errors.
+- **SecurityUtils:** Provides utility methods for accessing authenticated user information.
 
-- Controller: Tiếp nhận HTTP request và trả về HTTP response
-- Service: Xử lý business logic
-- Repository: Truy vấn và thao tác dữ liệu thông qua JPA
-- Domain: Đại diện cho các đối tượng và bảng trong database
-- DTO: Định nghĩa dữ liệu đầu vào và đầu ra của API
-- Mapper: Chuyển đổi giữa Entity và DTO
+### Module Structure
 
+Each business module follows a consistent structure:
+
+- **Controller:** Handles HTTP requests and returns HTTP responses.
+- **Service:** Contains business logic.
+- **Repository:** Handles data access and database operations through JPA.
+- **Domain:** Defines domain objects and database entities.
+- **DTO:** Defines API request and response data structures.
+- **Mapper:** Converts between entities and DTOs.
 
 ## Related Repositories
-- Frontend: https://github.com/ViLan026/history-social-frontend
 
-
-
+- **Frontend:** https://github.com/ViLan026/history-social-frontend

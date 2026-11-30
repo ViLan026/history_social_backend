@@ -34,6 +34,12 @@ public class UserController {
         return ApiResponse.success(userService.getMe());    
     }
 
+    @DeleteMapping("/me")
+    public ApiResponse<Void> deleteMe() {
+        userService.softDeleteUser();
+        return ApiResponse.success("Account deleted successfully");
+    }
+
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public ApiResponse<UserResponse> createUser(

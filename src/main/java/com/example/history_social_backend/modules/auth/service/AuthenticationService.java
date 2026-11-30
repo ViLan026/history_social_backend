@@ -56,8 +56,9 @@ public class AuthenticationService {
         return newUser;
     }
 
+    @Transactional
     public TokenPair login(AuthenticationRequest request) {
-        User user = userRepository.findActiveByEmail(request.getEmail() == null
+        User user = userRepository.lockActiveByEmail(request.getEmail() == null
                 ? null
                 : request.getEmail().trim().toLowerCase(java.util.Locale.ROOT))
                 .orElseThrow(() -> new AppException(ErrorCode.UNAUTHENTICATED));
@@ -126,6 +127,7 @@ public class AuthenticationService {
     // }
     // }
 
+    @Transactional
     public TokenPair refresh(String refreshToken) {
 
         if (refreshToken == null || refreshToken.isBlank()) {
@@ -136,25 +138,29 @@ public class AuthenticationService {
             SignedJWT jwt = jwtService.verifyRefreshToken(refreshToken);
 
             String jti = jwt.getJWTClaimsSet().getJWTID();
+            String userIdClaim = jwt.getJWTClaimsSet().getStringClaim("id");
+            if (userIdClaim == null || userIdClaim.isBlank()) {
+                throw new AppException(ErrorCode.UNAUTHENTICATED);
+            }
 
-            RefreshToken stored = refreshTokenRepository.findById(jti)
+            java.util.UUID userId = java.util.UUID.fromString(userIdClaim);
+            User user = userRepository.lockActiveById(userId)
+                    .orElseThrow(() -> new AppException(ErrorCode.UNAUTHENTICATED));
+            if (user.getStatus() != AccountStatus.ACTIVE) {
+                throw new AppException(ErrorCode.UNAUTHENTICATED);
+            }
+
+            RefreshToken stored = refreshTokenRepository.lockById(jti)
                     .orElseThrow(() -> new AppException(
                             ErrorCode.UNAUTHENTICATED));
 
-            if (stored.isRevoked()) {
+            if (stored.isRevoked() || !stored.getUserId().equals(userId)) {
                 throw new AppException(
                         ErrorCode.UNAUTHENTICATED);
             }
 
             stored.setRevoked(true);
             refreshTokenRepository.save(stored);
-
-            User user = userRepository.findActiveById(stored.getUserId())
-                    .orElseThrow(() -> new AppException(ErrorCode.UNAUTHENTICATED));
-
-            if (user.getStatus() != AccountStatus.ACTIVE) {
-                throw new AppException(ErrorCode.UNAUTHENTICATED);
-            }
 
             String newAccess = jwtService.generateAccessToken(user);
 
@@ -167,7 +173,7 @@ public class AuthenticationService {
                     .refreshToken(newRefresh)
                     .build();
 
-        } catch (JOSEException | ParseException e) {
+        } catch (JOSEException | ParseException | IllegalArgumentException e) {
             throw new AppException(
                     ErrorCode.UNAUTHENTICATED);
         }

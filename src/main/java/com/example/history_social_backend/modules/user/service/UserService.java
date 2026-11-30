@@ -15,6 +15,8 @@ import com.example.history_social_backend.modules.user.dto.response.UserSummaryR
 import com.example.history_social_backend.modules.user.mapper.UserMapper;
 import com.example.history_social_backend.modules.user.repository.ProfileRepository;
 import com.example.history_social_backend.modules.user.repository.UserRepository;
+import com.example.history_social_backend.modules.auth.domain.RefreshToken;
+import com.example.history_social_backend.modules.auth.repository.RefreshTokenRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
@@ -29,6 +31,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.Set;
 import java.util.Locale;
 import java.util.UUID;
+import java.time.Instant;
 
 import com.example.history_social_backend.core.security.SecurityUtils;
 
@@ -43,6 +46,7 @@ public class UserService {
     private final UserMapper userMapper;
     private final PasswordEncoder passwordEncoder;
     private final UserQueryService userQueryService;
+    private final RefreshTokenRepository refreshTokenRepository;
 
     @Transactional(readOnly = true)
     public Page<UserSummaryResponse> getAllUsers(int page, int size, String keyword) {
@@ -174,6 +178,27 @@ public class UserService {
                 .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
         user.setStatus(AccountStatus.ACTIVE);
         return userMapper.toResponse(userRepository.save(user));
+    }
+
+    @Transactional
+    public void softDeleteUser() {
+        UUID userId = SecurityUtils.getCurrentUserId();
+        User user = userRepository.lockByIdIncludingDeleted(userId)
+                .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
+
+        if (user.getDeletedAt() != null) {
+            throw new AppException(ErrorCode.USER_NOT_FOUND);
+        }
+
+        user.setDeletedAt(Instant.now());
+        userRepository.save(user);
+
+        Set<RefreshToken> tokens = Set.copyOf(
+                refreshTokenRepository.findByUserIdAndRevokedFalse(userId));
+        for (RefreshToken token : tokens) {
+            token.setRevoked(true);
+        }
+        refreshTokenRepository.saveAll(tokens);
     }
 
 }

@@ -1,6 +1,6 @@
 package com.example.history_social_backend.modules.user.dto.response;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 import lombok.*;
 import lombok.experimental.FieldDefaults;
@@ -14,5 +14,5 @@ import lombok.experimental.FieldDefaults;
 public class RoleResponse {
     String name;
     String description;
-    LocalDateTime createdAt;
+    Instant createdAt;
 }

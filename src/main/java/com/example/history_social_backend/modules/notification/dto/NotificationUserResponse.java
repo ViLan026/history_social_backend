@@ -3,7 +3,7 @@ package com.example.history_social_backend.modules.notification.dto;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.UUID;
 
 import com.example.history_social_backend.modules.notification.domain.NotificationType;
@@ -23,7 +23,7 @@ public class NotificationUserResponse {
     NotificationType type;
     String content;
     boolean read;
-    LocalDateTime createdAt;
+    Instant createdAt;
 
     String displayName;
     String avatarUrl;

@@ -1,6 +1,7 @@
 package com.example.history_social_backend.modules.user.service;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -68,7 +69,7 @@ public class UserQueryService {
     }
 
     public User findByEmail(String email) {
-        return userRepository.findByEmail(email)
+        return userRepository.findByEmail(email == null ? null : email.trim().toLowerCase(Locale.ROOT))
                 .orElseThrow(() -> new AppException(ErrorCode.UNAUTHENTICATED));
     }
 

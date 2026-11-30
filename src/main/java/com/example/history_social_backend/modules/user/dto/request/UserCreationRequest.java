@@ -1,12 +1,12 @@
 package com.example.history_social_backend.modules.user.dto.request;
 
-import com.fasterxml.jackson.annotation.JsonSetter;
-
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
+
+import java.util.Locale;
 
 @Getter
 @Setter
@@ -23,15 +23,19 @@ public class UserCreationRequest {
     String password;
 
     public UserCreationRequest(String email, String password) {
-        this.email = email == null ? null : email.strip();
+        this.email = normalizeEmail(email);
         this.password = password == null ? null : password.strip();
     }
 
     public void setEmail(String email) {
-        this.email = email == null ? null : email.strip();
+        this.email = normalizeEmail(email);
     }
 
     public void setPassword(String password) {
         this.password = password == null ? null : password.strip();
+    }
+
+    private static String normalizeEmail(String email) {
+        return email == null ? null : email.strip().toLowerCase(Locale.ROOT);
     }
 }

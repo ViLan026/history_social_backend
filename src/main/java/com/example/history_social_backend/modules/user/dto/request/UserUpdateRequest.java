@@ -25,7 +25,7 @@ public class UserUpdateRequest {
     @Pattern(regexp = "^[\\w-\\.]+@([\\w-]+\\.)+[\\w-]{2,4}$", message = "EMAIL_INVALID_FORMAT")
     String email;
 
-    @Size(max = 255, message = "Avatar URL must not exceed 255 characters")
+    @Size(max = 1000, message = "Avatar URL must not exceed 1000 characters")
     String avatarUrl;
 
     String bio;

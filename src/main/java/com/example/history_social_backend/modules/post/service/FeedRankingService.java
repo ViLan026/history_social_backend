@@ -1,7 +1,7 @@
 package com.example.history_social_backend.modules.post.service;
 
 import java.time.Duration;
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
@@ -35,8 +35,8 @@ public class FeedRankingService {
 
     protected double calculateRecency(Post post) {
 
-        LocalDateTime createdAt = post.getCreatedAt();
-        long hours = Math.max(1, Duration.between(createdAt, LocalDateTime.now()).toHours());
+        Instant createdAt = post.getCreatedAt();
+        long hours = Math.max(1, Duration.between(createdAt, Instant.now()).toHours());
         return 1.0 / (hours / RECENCY_DECAY_HOURS + 1);
     }
 

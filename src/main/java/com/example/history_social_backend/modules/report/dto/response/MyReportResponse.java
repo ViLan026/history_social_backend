@@ -1,6 +1,6 @@
 package com.example.history_social_backend.modules.report.dto.response;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.UUID;
 
 import com.example.history_social_backend.modules.report.domain.ReportReasonType;
@@ -27,7 +27,7 @@ public class MyReportResponse {
     ReportReasonType reasonType;
     String reasonText;
     ReportStatus status;
-    LocalDateTime createdAt;
+    Instant createdAt;
     
     // Thông tin về target (nếu còn tồn tại)
     Boolean targetExists;

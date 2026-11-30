@@ -2,11 +2,13 @@ package com.example.history_social_backend.modules.post.domain;
 
 import java.util.UUID;
 
+import com.example.history_social_backend.common.domain.BaseEntity;
 import com.example.history_social_backend.common.utils.UuidV7;
 
 import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
+
 
 @Entity
 @Table(name = "post_sources")
@@ -16,7 +18,7 @@ import lombok.experimental.FieldDefaults;
 @AllArgsConstructor
 @Builder
 @FieldDefaults(level = AccessLevel.PRIVATE)
-public class PostSource {
+public class PostSource extends BaseEntity {
 
     @Id
     @UuidV7

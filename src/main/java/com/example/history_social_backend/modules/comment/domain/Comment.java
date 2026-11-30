@@ -1,6 +1,7 @@
 package com.example.history_social_backend.modules.comment.domain;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
+
 import java.util.UUID;
 
 import com.example.history_social_backend.common.domain.BaseEntity;
@@ -40,7 +41,7 @@ public class Comment extends BaseEntity {
     String content;
 
     @Column(name = "deleted_at")
-    LocalDateTime deletedAt;
+    Instant deletedAt;
 
     @Column(name = "is_visible", nullable = false)
     @Builder.Default
@@ -59,7 +60,7 @@ public class Comment extends BaseEntity {
         if (this.deletedAt != null) {
             throw new AppException(ErrorCode.COMMENT_ALREADY_DELETED);
         }
-        this.deletedAt = LocalDateTime.now();
+        this.deletedAt = Instant.now();
     }
 
     public boolean isReply() {

@@ -45,8 +45,8 @@ public class AdminPostController {
                 adminPostService.updatePostStatus(id, request.getStatus()));
     }
 
-    @PostMapping("/{id}/fact-check/recheck")
-    public ApiResponse<AdminPostDetailResponse> recheckPostFactCheck(@PathVariable UUID id) {
-        return ApiResponse.success(adminPostService.recheckPostFactCheck(id));
-    }
+    // @PostMapping("/{id}/fact-check/recheck")
+    // public ApiResponse<AdminPostDetailResponse> recheckPostFactCheck(@PathVariable UUID id) {
+    //     return ApiResponse.success(adminPostService.recheckPostFactCheck(id));
+    // }
 }

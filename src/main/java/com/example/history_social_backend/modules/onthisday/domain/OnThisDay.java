@@ -24,12 +24,12 @@ public class OnThisDay extends BaseEntity {
     @Column(updatable = false, nullable = false, columnDefinition = "uuid")
     UUID id;
 
-    @Column(nullable = false, unique = true)
+    @Column(nullable = false, unique = false)
     LocalDate eventDate;
 
     @Column(nullable = false, columnDefinition = "TEXT")
     String description;
 
-    @Column(columnDefinition = "TEXT")
+    @Column(nullable = false, length = 500)
     String title;
 }

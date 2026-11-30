@@ -4,7 +4,7 @@ import com.example.history_social_backend.modules.post.domain.PostStatus;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.UUID;
 
 import static lombok.AccessLevel.PRIVATE;
@@ -31,8 +31,6 @@ public class AdminPostResponse {
     Long bookmarkCount;
     Long reportCount;
 
-    FactCheckSummaryResponse factCheckSummary;
-
-    LocalDateTime createdAt;
-    LocalDateTime updatedAt;
+    Instant createdAt;
+    Instant updatedAt;
 }

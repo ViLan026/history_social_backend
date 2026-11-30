@@ -30,6 +30,6 @@ public class Reaction extends BaseEntity {
     UUID userId;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
+    @Column(nullable = false, length = 30)
     ReactionType type;
 }

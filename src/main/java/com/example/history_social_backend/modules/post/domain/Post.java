@@ -1,6 +1,6 @@
 package com.example.history_social_backend.modules.post.domain;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -17,12 +17,7 @@ import org.hibernate.annotations.SQLDelete;
 import org.hibernate.annotations.SQLRestriction;
 
 @Entity
-// tạo index cho các cột
-@Table(name = "posts", indexes = {
-        @Index(name = "idx_post_author", columnList = "author_id"),
-        @Index(name = "idx_post_status", columnList = "status"),
-        @Index(name = "idx_post_created", columnList = "id")
-})
+@Table(name = "posts")
 @SQLDelete(sql = "UPDATE posts SET deleted_at = NOW() WHERE id = ?")
 // tự động gắn thêm điều kiện WHERE deleted_at IS NULL vào mọi câu lệnh SELECT
 @SQLRestriction("deleted_at IS NULL")
@@ -77,15 +72,8 @@ public class Post extends BaseEntity {
     @Builder.Default
     Long bookmarkCount = 0L;
 
-    @Column(name = "report_count", nullable = false)
-    @Builder.Default
-    Long reportCount = 0L;
-
-    // @Column(name = "quality_score", nullable = false)
-    // @Builder.Default
-    // double qualityScore = 0.5;
-
-    LocalDateTime deletedAt;
+    @Column(name = "deleted_at")
+    Instant deletedAt;
 
     // --- CÁC HÀM QUẢN LÝ POST MEDIA ---
     public void addMedia(PostMedia media) {

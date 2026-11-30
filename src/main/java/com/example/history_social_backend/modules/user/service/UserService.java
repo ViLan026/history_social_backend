@@ -27,6 +27,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Set;
+import java.util.Locale;
 import java.util.UUID;
 
 import com.example.history_social_backend.core.security.SecurityUtils;
@@ -68,20 +69,21 @@ public class UserService {
 
     @Transactional
     public UserResponse createUser(UserCreationRequest request) {
-        if (userRepository.existsByEmail(request.getEmail().trim())) {
+        String email = request.getEmail().trim().toLowerCase(Locale.ROOT);
+        if (userRepository.existsByActiveEmail(email)) {
             throw new AppException(ErrorCode.USER_ALREADY_EXISTS);
         }
 
         Set<Role> roles = Set.of(roleService.findRoleByName(AppConstants.USER_ROLE));
 
         User user = User.builder()
-                .email(request.getEmail().trim())
+                .email(email)
                 .password(passwordEncoder.encode(request.getPassword().trim()))
                 .status(AccountStatus.ACTIVE)
                 .roles(roles)
                 .build();
 
-        String generatedUsername = generateRandomUsername(request.getEmail().trim());
+        String generatedUsername = generateRandomUsername(email);
 
         Profile profile = Profile.builder()
                 .user(user)

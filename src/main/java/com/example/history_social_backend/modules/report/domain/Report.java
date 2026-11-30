@@ -1,6 +1,6 @@
 package com.example.history_social_backend.modules.report.domain;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.UUID;
 
 import com.example.history_social_backend.common.domain.BaseEntity;
@@ -43,7 +43,7 @@ public class Report extends BaseEntity {
     ReportTargetType targetType;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "report_type", nullable = false)
+    @Column(name = "report_type", nullable = false, length = 30)
     @Builder.Default
     ReportType reportType = ReportType.REPORT;
 
@@ -51,7 +51,7 @@ public class Report extends BaseEntity {
     UUID targetId;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "reason_type", nullable = false, length = 50)
+    @Column(name = "reason_type", nullable = false, length = 30)
     ReportReasonType reasonType;
 
     @Column(name = "reason_text", columnDefinition = "TEXT")
@@ -69,5 +69,5 @@ public class Report extends BaseEntity {
     String adminNote;
 
     @Column(name = "reviewed_at")
-    LocalDateTime reviewedAt;
+    Instant reviewedAt;
 }

@@ -221,7 +221,7 @@ public class PostService {
 
         post.getMediaList().sort(Comparator.comparingInt(PostMedia::getDisplayOrder));
 
-        // Bước B: Đánh lại số thứ tự liên tục từ 0, 1, 2...
+        // Đánh lại số thứ tự liên tục từ 0, 1, 2...
         for (int i = 0; i < post.getMediaList().size(); i++) {
             post.getMediaList().get(i).setDisplayOrder(i);
         }

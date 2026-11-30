@@ -10,6 +10,7 @@ import com.example.history_social_backend.modules.bookmark.dto.response.Bookmark
 import com.example.history_social_backend.modules.bookmark.mapper.BookmarkMapper;
 import com.example.history_social_backend.modules.bookmark.repository.BookmarkRepository;
 import com.example.history_social_backend.modules.post.dto.response.FeedPostResponse;
+import com.example.history_social_backend.modules.post.repository.PostRepository;
 import com.example.history_social_backend.modules.post.service.PostQueryService;
 
 
@@ -33,6 +34,7 @@ public class BookmarkService {
     BookmarkRepository bookmarkRepository;
     BookmarkMapper bookmarkMapper;
     PostQueryService postQueryService;
+    PostRepository postRepository;
 
     @Transactional
     public BookmarkToggleResponse toggleBookmark(UUID postId) {
@@ -48,7 +50,10 @@ public class BookmarkService {
         boolean exists = isBookmarked(postId);
 
         if (exists) {
-            bookmarkRepository.deleteByUserIdAndPostId(userId, postId);
+            int deleted = bookmarkRepository.deleteByUserIdAndPostId(userId, postId);
+            if (deleted > 0) {
+                postRepository.decrementBookmarkCount(postId);
+            }
 
             return BookmarkToggleResponse.builder()
                     .action("REMOVED")
@@ -62,6 +67,7 @@ public class BookmarkService {
         bookmark.setPostId(postId);
 
         bookmarkRepository.save(bookmark);
+        postRepository.incrementBookmarkCount(postId);
 
         return BookmarkToggleResponse.builder()
                 .action("ADDED")

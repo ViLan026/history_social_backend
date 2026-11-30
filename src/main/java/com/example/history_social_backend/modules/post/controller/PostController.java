@@ -7,11 +7,8 @@ import com.example.history_social_backend.modules.post.dto.request.PostCreationR
 import com.example.history_social_backend.modules.post.dto.request.PostUpdateRequest;
 import com.example.history_social_backend.modules.post.dto.request.UpdateMyPostStatusRequest;
 import com.example.history_social_backend.modules.post.dto.response.FeedPostResponse;
-import com.example.history_social_backend.modules.post.dto.response.PostFactCheckDetailResponse;
-import com.example.history_social_backend.modules.post.dto.response.PostFactCheckPreviewResponse;
 import com.example.history_social_backend.modules.post.dto.response.PostResponse;
 import com.example.history_social_backend.modules.post.dto.response.UpdatePostStatusResponse;
-import com.example.history_social_backend.modules.post.service.PostFactCheckService;
 import com.example.history_social_backend.modules.post.service.PostQueryService;
 import com.example.history_social_backend.modules.post.service.PostService;
 import jakarta.validation.Valid;
@@ -34,7 +31,6 @@ public class PostController {
 
     private final PostService postService;
     private final PostQueryService postQueryService;
-    private final PostFactCheckService postFactCheckService;
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
@@ -120,16 +116,5 @@ public class PostController {
         return ApiResponse.success(response);
     }
 
-    @GetMapping("/{id}/fact-check/preview")
-    public ApiResponse<PostFactCheckPreviewResponse> getFactCheckPreview(
-            @PathVariable UUID id) {
-        return ApiResponse.success(postFactCheckService.getFactCheckPreview(id));
-    }
-
-    @GetMapping("/{id}/fact-check/detail")
-    public ApiResponse<PostFactCheckDetailResponse> getFactCheckDetail(
-            @PathVariable UUID id) {
-        return ApiResponse.success(postFactCheckService.getFactCheckDetail(id));
-    }
 
 }

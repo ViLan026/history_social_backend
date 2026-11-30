@@ -1,6 +1,6 @@
 package com.example.history_social_backend.modules.post.domain;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 import jakarta.persistence.*;
 import lombok.*;
@@ -20,21 +20,22 @@ public class PostTag {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @MapsId("postId")
-    @JoinColumn(name = "post_id")
+    @JoinColumn(name = "post_id", nullable = false)
     Post post;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @MapsId("tagId")
-    @JoinColumn(name = "tag_id")
+    @JoinColumn(name = "tag_id", nullable = false)
     Tag tag;
 
-    LocalDateTime createdAt;
+    @Column(name = "created_at", nullable = false, updatable = false)
+    Instant createdAt;
 
     private PostTag(Post post, Tag tag) {
         this.post = post;
         this.tag = tag;
         this.id = new PostTagId(post.getId(), tag.getId());
-        this.createdAt = LocalDateTime.now();
+        this.createdAt = Instant.now();
     }
 
     public static PostTag of(Post post, Tag tag) {

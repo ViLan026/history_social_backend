@@ -2,15 +2,10 @@ package com.example.history_social_backend.modules.post.service;
 
 import com.example.history_social_backend.core.exception.AppException;
 import com.example.history_social_backend.core.exception.ErrorCode;
-import com.example.history_social_backend.core.security.SecurityUtils;
-import com.example.history_social_backend.modules.notification.event.PostFactCheckCompletedEvent;
 import com.example.history_social_backend.modules.post.domain.Post;
-import com.example.history_social_backend.modules.post.domain.PostFactCheckClaim;
 import com.example.history_social_backend.modules.post.domain.PostStatus;
 import com.example.history_social_backend.modules.post.dto.response.AdminPostDetailResponse;
 import com.example.history_social_backend.modules.post.dto.response.AdminPostResponse;
-import com.example.history_social_backend.modules.post.dto.response.PostFactCheckClaimResponse;
-import com.example.history_social_backend.modules.post.repository.PostFactCheckClaimRepository;
 import com.example.history_social_backend.modules.post.repository.PostRepository;
 import com.example.history_social_backend.modules.report.domain.ReportTargetType;
 import com.example.history_social_backend.modules.report.repository.ReportRepository;
@@ -23,7 +18,6 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -31,10 +25,8 @@ import java.util.UUID;
 public class AdminPostService {
 
     private final PostRepository postRepository;
-    private final PostFactCheckClaimRepository postFactCheckClaimRepository;
     private final ReportRepository reportRepository;
     private final UserQueryService userQueryService;
-    private final PostFactCheckService postFactCheckService;
     private final ApplicationEventPublisher eventPublisher;
     
 
@@ -52,7 +44,6 @@ public class AdminPostService {
         Post post = postRepository.findById(postId)
                 .orElseThrow(() -> new AppException(ErrorCode.POST_NOT_FOUND));
 
-        List<PostFactCheckClaimResponse> claims = getFactCheckClaims(post.getId());
 
         return AdminPostDetailResponse.builder()
                 .id(post.getId())
@@ -65,8 +56,6 @@ public class AdminPostService {
                 .reactionCount(post.getReactionCount())
                 .bookmarkCount(post.getBookmarkCount())
                 .reportCount(getReportCount(post.getId()))
-                .factCheckClaims(claims)
-                .factCheckSummary(postFactCheckService.buildFactCheckSummary(claims))
                 .createdAt(post.getCreatedAt())
                 .updatedAt(post.getUpdatedAt())
                 .deletedAt(post.getDeletedAt())
@@ -87,7 +76,6 @@ public class AdminPostService {
     }
 
     private AdminPostResponse toAdminPostResponse(Post post) {
-        List<PostFactCheckClaimResponse> claims = getFactCheckClaims(post.getId());
 
         return AdminPostResponse.builder()
                 .id(post.getId())
@@ -100,27 +88,8 @@ public class AdminPostService {
                 .reactionCount(post.getReactionCount())
                 .bookmarkCount(post.getBookmarkCount())
                 .reportCount(getReportCount(post.getId()))
-                .factCheckSummary(postFactCheckService.buildFactCheckSummary(claims))
                 .createdAt(post.getCreatedAt())
                 .updatedAt(post.getUpdatedAt())
-                .build();
-    }
-
-    private List<PostFactCheckClaimResponse> getFactCheckClaims(UUID postId) {
-        return postFactCheckClaimRepository.findByPostIdOrderByDisplayOrderAsc(postId)
-                .stream()
-                .map(this::toClaimResponse)
-                .toList();
-    }
-
-    private PostFactCheckClaimResponse toClaimResponse(PostFactCheckClaim claim) {
-        return PostFactCheckClaimResponse.builder()
-                .id(claim.getId())
-                .claimText(claim.getClaimText())
-                .label(claim.getLabel().name())
-                .explanation(claim.getExplanation())
-                .evidence(claim.getEvidence())
-                .displayOrder(claim.getDisplayOrder())
                 .build();
     }
 
@@ -145,26 +114,6 @@ public class AdminPostService {
             throw new AppException(ErrorCode.INVALID_POST_STATUS);
         }
     }
-
-    @Transactional
-    public AdminPostDetailResponse recheckPostFactCheck(UUID postId) {
-        Post post = postRepository.findById(postId)
-                .orElseThrow(() -> new AppException(ErrorCode.POST_NOT_FOUND));
-
-        UUID adminId = SecurityUtils.getCurrentUserId();
-
-        postFactCheckService.recheckPost(post);
-
-        eventPublisher.publishEvent(
-                PostFactCheckCompletedEvent.builder()
-                        .postId(post.getId())
-                        .recipientId(post.getAuthorId())
-                        .actorId(adminId)
-                        .build());
-
-        return getPostDetail(post.getId());
-    }
-
 
     
 }

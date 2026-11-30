@@ -3,7 +3,7 @@ package com.example.history_social_backend.modules.bookmark.dto.response;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.UUID;
 
 import com.example.history_social_backend.modules.post.dto.response.FeedPostResponse;
@@ -17,7 +17,7 @@ import com.example.history_social_backend.modules.post.dto.response.FeedPostResp
 public class BookmarkResponse {
 
     UUID bookmarkId;
-    LocalDateTime bookmarkedAt;
+    Instant bookmarkedAt;
 
     FeedPostResponse post;
 }

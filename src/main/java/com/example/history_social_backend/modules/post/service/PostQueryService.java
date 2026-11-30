@@ -17,7 +17,6 @@ import com.example.history_social_backend.modules.post.domain.Post;
 import com.example.history_social_backend.modules.post.domain.PostStatus;
 import com.example.history_social_backend.modules.post.dto.response.FeedPostResponse;
 import com.example.history_social_backend.modules.post.mapper.PostMapper;
-import com.example.history_social_backend.modules.post.repository.PostFactCheckClaimRepository;
 import com.example.history_social_backend.modules.post.repository.PostRepository;
 import com.example.history_social_backend.modules.report.dto.response.TargetPreviewResponse;
 import com.example.history_social_backend.modules.user.dto.response.UserReactionResponse;
@@ -37,7 +36,6 @@ public class PostQueryService {
     private final PostMapper postMapper;
     private final UserQueryService userQueryService;
     private final FeedRankingService feedRankingService;
-    private final PostFactCheckClaimRepository postFactCheckClaimRepository;
 
     public boolean existsById(UUID id) {
         return postRepository.existsById(id);
@@ -93,9 +91,7 @@ public class PostQueryService {
 
                     response.setAuthor(authorSummary);
 
-                    double finalScore = feedRankingService.calculateFeedScore(
-                            post,
-                            currentUserId);
+                    double finalScore = feedRankingService.calculateFeedScore(post, currentUserId);
                     response.setRankingScore(finalScore);
 
                     return response;
@@ -262,6 +258,11 @@ public class PostQueryService {
     @Transactional
     public void increaseCommentCount(UUID postId) {
         postRepository.incrementCommentCount(postId);
+    }
+
+    @Transactional
+    public void decreaseCommentCount(UUID postId) {
+        postRepository.decrementCommentCount(postId);
     }
 
     @Transactional

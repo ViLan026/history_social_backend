@@ -32,17 +32,6 @@ public class Tag extends BaseEntity {
 
     @Column(length = 300)
     String description;
-
-    @Builder.Default
-    @Column(name = "usage_count")
-    Integer usageCount = 0;
-
-    @PrePersist
-    public void prePersist() {
-        if (usageCount == null) {
-            usageCount = 0;
-        }
-    }
 }
 
 // @PrePersist: Trước INSERT

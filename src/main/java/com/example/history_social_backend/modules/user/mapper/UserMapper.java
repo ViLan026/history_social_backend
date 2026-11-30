@@ -29,6 +29,5 @@ public interface UserMapper {
     @Mapping(target = "followingCount", ignore = true)
     @Mapping(target = "followerCount", ignore = true)
     @Mapping(target = "user.email", source = "email")
-    void updateProfileFromRequest(@MappingTarget Profile profile,
-            UserUpdateRequest request);
+    void updateProfileFromRequest(@MappingTarget Profile profile, UserUpdateRequest request);
 }

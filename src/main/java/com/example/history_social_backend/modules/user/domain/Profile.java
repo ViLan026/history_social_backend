@@ -35,7 +35,7 @@ public class Profile extends BaseEntity {
     @Column(name = "display_name", length = 100)
     String displayName;
 
-    @Column(name = "avatar_url", length = 255)
+    @Column(name = "avatar_url", length = 1000)
     String avatarUrl;
 
     @Column(name = "bio", columnDefinition = "text")

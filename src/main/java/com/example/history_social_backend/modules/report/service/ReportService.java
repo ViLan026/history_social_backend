@@ -1,6 +1,6 @@
 package com.example.history_social_backend.modules.report.service;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.UUID;
 
 import org.springframework.data.domain.Page;
@@ -213,7 +213,7 @@ public class ReportService {
 
         report.setStatus(newStatus);
         report.setReviewedBy(adminUserId);
-        report.setReviewedAt(LocalDateTime.now());
+        report.setReviewedAt(Instant.now());
 
         if (newStatus == ReportStatus.RESOLVED && oldStatus != ReportStatus.RESOLVED) {
             handleConfirmedViolation(report);

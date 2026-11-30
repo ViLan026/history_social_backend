@@ -7,7 +7,7 @@ import lombok.Builder;
 import lombok.Value;
 import lombok.experimental.FieldDefaults;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.Set;
 import java.util.UUID;
 
@@ -21,5 +21,5 @@ public class PostSummaryResponse {
     PostStatus status;
     String content;
     Set<TagResponse> tags;
-    LocalDateTime createdAt;
+    Instant createdAt;
 }

@@ -4,8 +4,6 @@ import com.example.history_social_backend.common.response.PageResponse;
 import com.example.history_social_backend.core.exception.AppException;
 import com.example.history_social_backend.core.exception.ErrorCode;
 import com.example.history_social_backend.core.security.SecurityUtils;
-import com.example.history_social_backend.modules.ai.dto.response.AiHateSpeechResponse;
-import com.example.history_social_backend.modules.ai.service.AiModerationService;
 import com.example.history_social_backend.modules.comment.domain.Comment;
 import com.example.history_social_backend.modules.comment.dto.CommentRequest;
 import com.example.history_social_backend.modules.comment.dto.CommentResponse;
@@ -46,9 +44,6 @@ public class CommentService {
     private final CommentMapper commentMapper;
     private final ApplicationEventPublisher applicationEventPublisher;
 
-    private final AiModerationService aiModerationService;
-    private final CommentHateSpeechService commentHateSpeechService;
-
     @Transactional
     public CommentResponse createComment(CommentRequest request) {
         UUID authorId = SecurityUtils.getCurrentUserId();
@@ -70,7 +65,8 @@ public class CommentService {
         comment.validateContent();
 
         Comment savedComment = commentRepository.save(comment);
-
+        postQueryService.increaseCommentCount(postId);
+// thiếu lưu 
         AiHateSpeechResponse hsdResult = aiModerationService.detectCommentHateSpeech(request.getContent());
 
         commentHateSpeechService.saveResult(savedComment, hsdResult);
@@ -93,8 +89,6 @@ public class CommentService {
 
             return commentMapper.toResponse(savedComment);
         }
-
-        postQueryService.increaseCommentCount(postId);
 
         FeedPostResponse post = postQueryService.getPostById(postId);
         UUID postOwnerId = post.getAuthor().getUserId();
@@ -259,6 +253,7 @@ public class CommentService {
 
         comment.markAsDeleted();
         commentRepository.save(comment);
+        postQueryService.decreaseCommentCount(comment.getPostId());
 
         return "success";
     }
@@ -313,5 +308,6 @@ public class CommentService {
 
         comment.markAsDeleted();
         commentRepository.save(comment);
+        postQueryService.decreaseCommentCount(comment.getPostId());
     }
 }

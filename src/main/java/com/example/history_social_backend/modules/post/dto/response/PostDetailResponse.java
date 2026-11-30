@@ -5,7 +5,7 @@ import com.example.history_social_backend.modules.user.dto.response.UserReaction
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -32,11 +32,8 @@ public class PostDetailResponse {
     Set<PostSourceResponse> sources;
     Set<TagResponse> tags;
 
-    LocalDateTime createdAt;
-    LocalDateTime updatedAt;
+    Instant createdAt;
+    Instant updatedAt;
 
     UserReactionResponse author;
-
-    FactCheckSummaryResponse factCheckSummary;
-    List<PostFactCheckClaimResponse> factCheckClaims;
 }

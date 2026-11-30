@@ -20,7 +20,9 @@ public interface UserRepository extends JpaRepository<User, UUID> {
 
     Optional<User> findByEmail(String email);
 
-    boolean existsByEmail(String email);
+    @Query("SELECT CASE WHEN COUNT(u) > 0 THEN true ELSE false END FROM User u " +
+            "WHERE LOWER(u.email) = LOWER(:email) AND u.deletedAt IS NULL")
+    boolean existsByActiveEmail(@Param("email") String email);
 
     Page<User> findAllByStatus(AccountStatus status, Pageable pageable);
 

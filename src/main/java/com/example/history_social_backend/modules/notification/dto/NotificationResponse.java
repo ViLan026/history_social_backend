@@ -4,7 +4,7 @@ import com.example.history_social_backend.modules.notification.domain.Notificati
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.UUID;
 
 @Builder
@@ -21,5 +21,5 @@ public class NotificationResponse {
     NotificationType type;
     String content;
     boolean read;
-    LocalDateTime createdAt;
+    Instant createdAt;
 }

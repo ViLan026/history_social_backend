@@ -50,12 +50,24 @@ public interface PostRepository extends JpaRepository<Post, UUID> {
         void incrementCommentCount(UUID id);
 
         @Modifying
+        @Query("UPDATE Post p SET p.commentCount = p.commentCount - 1 WHERE p.id = :id AND p.commentCount > 0")
+        void decrementCommentCount(UUID id);
+
+        @Modifying
         @Query("UPDATE Post p SET p.reactionCount = p.reactionCount + 1 WHERE p.id = :id")
         void incrementReactionCount(UUID id);
 
         @Modifying
         @Query("UPDATE Post p SET p.reactionCount = p.reactionCount - 1 WHERE p.id = :id")
         void decrementReactionCount(UUID id);
+
+        @Modifying
+        @Query("UPDATE Post p SET p.bookmarkCount = p.bookmarkCount + 1 WHERE p.id = :id")
+        void incrementBookmarkCount(UUID id);
+
+        @Modifying
+        @Query("UPDATE Post p SET p.bookmarkCount = p.bookmarkCount - 1 WHERE p.id = :id AND p.bookmarkCount > 0")
+        void decrementBookmarkCount(UUID id);
 
         @Query(value = "SELECT * FROM posts WHERE id = :postId", nativeQuery = true)
         Optional<Post> findPostIncludingDeleted(@Param("postId") UUID postId);

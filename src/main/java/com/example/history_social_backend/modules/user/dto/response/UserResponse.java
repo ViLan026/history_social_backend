@@ -3,7 +3,8 @@ package com.example.history_social_backend.modules.user.dto.response;
 import com.example.history_social_backend.modules.user.domain.AccountStatus;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
-import java.time.LocalDateTime;
+
+import java.time.Instant;
 import java.util.Set;
 import java.util.UUID;
 
@@ -19,6 +20,6 @@ public class UserResponse {
     AccountStatus status;
     Set<RoleResponse> roles;
     ProfileResponse profile;
-    LocalDateTime createdAt;
-    LocalDateTime updatedAt;
+    Instant createdAt;
+    Instant updatedAt;
 }

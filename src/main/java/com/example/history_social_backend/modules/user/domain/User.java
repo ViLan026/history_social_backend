@@ -7,6 +7,7 @@ import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 
+import java.time.Instant;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
@@ -26,7 +27,7 @@ public class User extends BaseEntity {
     @Column(updatable = false, nullable = false, columnDefinition = "uuid")
     UUID id;
 
-    @Column(name = "email", length = 255, nullable = false, unique = true)
+    @Column(name = "email", length = 255, nullable = false)
     String email;
 
     @Column(name = "password", length = 255, nullable = false)
@@ -49,6 +50,10 @@ public class User extends BaseEntity {
     @OneToOne(mappedBy = "user", cascade = CascadeType.ALL, 
               fetch = FetchType.LAZY, orphanRemoval = true)
     Profile profile;
+
+    @Column(name = "deleted_at")
+    Instant deletedAt;
+    
 }
 
 

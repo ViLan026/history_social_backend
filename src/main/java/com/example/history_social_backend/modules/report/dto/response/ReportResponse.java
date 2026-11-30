@@ -1,6 +1,6 @@
 package com.example.history_social_backend.modules.report.dto.response;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.UUID;
 
 import com.example.history_social_backend.modules.report.domain.ReportReasonType;
@@ -29,7 +29,7 @@ public class ReportResponse {
     String reasonText;
     ReportStatus status;
     UUID reviewedBy;
-    LocalDateTime reviewedAt;
-    LocalDateTime createdAt;
-    LocalDateTime updatedAt;    
+    Instant reviewedAt;
+    Instant createdAt;
+    Instant updatedAt;    
 }

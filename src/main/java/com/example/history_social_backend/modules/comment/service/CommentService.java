@@ -49,11 +49,18 @@ public class CommentService {
         UUID authorId = SecurityUtils.getCurrentUserId();
         UUID postId = request.getPostId();
 
+        postQueryService.lockActivePost(postId);
+
         Comment parentComment = null;
 
         if (request.getParentId() != null) {
             parentComment = commentRepository.findById(request.getParentId())
                     .orElseThrow(() -> new AppException(ErrorCode.COMMENT_NOT_FOUND));
+            if (parentComment.getDeletedAt() != null
+                    || !Boolean.TRUE.equals(parentComment.getIsVisible())
+                    || !postId.equals(parentComment.getPostId())) {
+                throw new AppException(ErrorCode.COMMENT_NOT_FOUND);
+            }
         }
 
         Comment comment = new Comment();
@@ -252,11 +259,11 @@ public class CommentService {
             throw new AppException(ErrorCode.DELETE_COMMENT_FORBIDDEN);
         }
 
-        boolean wasVisible = comment.getDeletedAt() == null && Boolean.TRUE.equals(comment.getIsVisible());
-        comment.markAsDeleted();
-        commentRepository.save(comment);
-        if (wasVisible) {
+        int changed = commentRepository.softDeleteVisible(commentId);
+        if (changed == 1) {
             postQueryService.decreaseCommentCount(comment.getPostId());
+        } else if (commentRepository.softDelete(commentId) != 1) {
+            throw new AppException(ErrorCode.COMMENT_ALREADY_DELETED);
         }
 
         return "success";
@@ -274,7 +281,7 @@ public class CommentService {
 
     @Transactional(readOnly = true)
     public UUID getPostIdByCommentId(UUID commentId) {
-        return commentRepository.findById(commentId)
+        return commentRepository.findVisibleByIdAndActivePost(commentId)
                 .orElseThrow(() -> new AppException(ErrorCode.COMMENT_NOT_FOUND))
                 .getPostId();
     }
@@ -283,7 +290,7 @@ public class CommentService {
     public TargetPreviewResponse getCommentPreviewForModeration(UUID commentId) {
         return commentRepository.findByIdIncludingDeleted(commentId)
                 .map(projection -> {
-                    String authorName = userQueryService.getUserName(projection.getAuthorId());
+                    String authorName = userQueryService.getUserNameIncludingDeleted(projection.getAuthorId());
 
                     // Tạo preview content (giới hạn 300 ký tự cho comment)
                     String content = projection.getContent();
@@ -310,11 +317,29 @@ public class CommentService {
         Comment comment = commentRepository.findById(commentId)
                 .orElseThrow(() -> new AppException(ErrorCode.COMMENT_NOT_FOUND));
 
-        boolean wasVisible = Boolean.TRUE.equals(comment.getIsVisible());
-        comment.markAsDeleted();
-        commentRepository.save(comment);
-        if (wasVisible) {
+        int changed = commentRepository.softDeleteVisible(commentId);
+        if (changed == 1) {
             postQueryService.decreaseCommentCount(comment.getPostId());
+        } else if (commentRepository.softDelete(commentId) != 1) {
+            throw new AppException(ErrorCode.COMMENT_ALREADY_DELETED);
+        }
+    }
+
+    @Transactional
+    public void hideCommentByAdmin(UUID commentId) {
+        Comment comment = commentRepository.findById(commentId)
+                .orElseThrow(() -> new AppException(ErrorCode.COMMENT_NOT_FOUND));
+        if (commentRepository.hideVisible(commentId) == 1) {
+            postQueryService.decreaseCommentCount(comment.getPostId());
+        }
+    }
+
+    @Transactional
+    public void showCommentByAdmin(UUID commentId) {
+        Comment comment = commentRepository.findById(commentId)
+                .orElseThrow(() -> new AppException(ErrorCode.COMMENT_NOT_FOUND));
+        if (commentRepository.showHidden(commentId) == 1) {
+            postQueryService.increaseCommentCount(comment.getPostId());
         }
     }
 }

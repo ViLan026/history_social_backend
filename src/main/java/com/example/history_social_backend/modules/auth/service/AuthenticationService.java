@@ -15,8 +15,8 @@ import com.example.history_social_backend.modules.auth.repository.RefreshTokenRe
 import com.example.history_social_backend.modules.user.domain.User;
 import com.example.history_social_backend.modules.user.dto.request.UserCreationRequest;
 import com.example.history_social_backend.modules.user.dto.response.UserResponse;
-import com.example.history_social_backend.modules.user.service.UserQueryService;
 import com.example.history_social_backend.modules.user.service.UserService;
+import com.example.history_social_backend.modules.user.repository.UserRepository;
 import com.nimbusds.jose.JOSEException;
 import com.nimbusds.jose.KeyLengthException;
 import com.nimbusds.jwt.SignedJWT;
@@ -36,7 +36,7 @@ public class AuthenticationService {
     PasswordEncoder passwordEncoder;
     JwtService jwtService;
     UserService userService;
-    UserQueryService userQueryService;
+    UserRepository userRepository;
     RefreshTokenRepository refreshTokenRepository;
 
     @Transactional
@@ -57,7 +57,10 @@ public class AuthenticationService {
     }
 
     public TokenPair login(AuthenticationRequest request) {
-        User user = userQueryService.findByEmail(request.getEmail());
+        User user = userRepository.findActiveByEmail(request.getEmail() == null
+                ? null
+                : request.getEmail().trim().toLowerCase(java.util.Locale.ROOT))
+                .orElseThrow(() -> new AppException(ErrorCode.UNAUTHENTICATED));
 
         // System.out.println("LOGIN PASSWORD = [" + request.getPassword() + "]");
         // System.out.println("LOGIN LENGTH = " + request.getPassword().length());
@@ -65,7 +68,11 @@ public class AuthenticationService {
         if (!passwordEncoder.matches(request.getPassword(), user.getPassword()))
             throw new AppException(ErrorCode.UNAUTHENTICATED);
 
-        if (user.getStatus() != null && user.getStatus() != AccountStatus.ACTIVE) {
+        if (user.getDeletedAt() != null) {
+            throw new AppException(ErrorCode.UNAUTHENTICATED);
+        }
+
+        if (user.getStatus() != AccountStatus.ACTIVE) {
             throw new AppException(ErrorCode.UNAUTHORIZED);
         }
 
@@ -142,8 +149,12 @@ public class AuthenticationService {
             stored.setRevoked(true);
             refreshTokenRepository.save(stored);
 
-            User user = userQueryService.findById(
-                    stored.getUserId());
+            User user = userRepository.findActiveById(stored.getUserId())
+                    .orElseThrow(() -> new AppException(ErrorCode.UNAUTHENTICATED));
+
+            if (user.getStatus() != AccountStatus.ACTIVE) {
+                throw new AppException(ErrorCode.UNAUTHENTICATED);
+            }
 
             String newAccess = jwtService.generateAccessToken(user);
 

@@ -42,6 +42,12 @@ public class PostQueryService {
     }
 
     @Transactional
+    public void lockActivePost(UUID id) {
+        postRepository.lockActiveById(id)
+                .orElseThrow(() -> new AppException(ErrorCode.POST_NOT_FOUND));
+    }
+
+    @Transactional
     public FeedPostResponse getPostById(UUID id) {
         Post post = postRepository.findByIdWithDetails(id)
                 .orElseThrow(() -> new AppException(ErrorCode.POST_NOT_FOUND));
@@ -148,7 +154,7 @@ public class PostQueryService {
         }
 
         // Lấy thông tin author
-        String authorName = userQueryService.getUserName(post.getAuthorId());
+        String authorName = userQueryService.getUserNameIncludingDeleted(post.getAuthorId());
 
         // Tạo preview content (giới hạn 500 ký tự)
         String contentPreview = post.getContent();
@@ -257,12 +263,14 @@ public class PostQueryService {
 
     @Transactional
     public void increaseCommentCount(UUID postId) {
-        postRepository.incrementCommentCount(postId);
+        int updated = postRepository.incrementCommentCount(postId);
+        if (updated != 1) throw new AppException(ErrorCode.POST_NOT_FOUND);
     }
 
     @Transactional
     public void decreaseCommentCount(UUID postId) {
-        postRepository.decrementCommentCount(postId);
+        int updated = postRepository.decrementCommentCount(postId);
+        if (updated != 1) throw new AppException(ErrorCode.POST_NOT_FOUND);
     }
 
     @Transactional

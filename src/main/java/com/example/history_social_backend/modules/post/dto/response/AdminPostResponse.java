@@ -33,4 +33,5 @@ public class AdminPostResponse {
 
     Instant createdAt;
     Instant updatedAt;
+    Instant deletedAt;
 }

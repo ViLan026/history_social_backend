@@ -6,6 +6,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.jpa.repository.Lock;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.repository.query.Param;
 
 import com.example.history_social_backend.modules.post.domain.Post;
@@ -34,7 +36,12 @@ public interface PostRepository extends JpaRepository<Post, UUID> {
         @Query("SELECT p FROM Post p WHERE p.deletedAt IS NULL")
         Page<Post> findAllActive(Pageable pageable);
 
+        @Query("SELECT p FROM Post p")
+        Page<Post> findAllIncludingDeleted(Pageable pageable);
+
         Page<Post> findByStatusAndDeletedAtIsNull(PostStatus status, Pageable pageable);
+
+        Page<Post> findByStatus(PostStatus status, Pageable pageable);
 
         // Tìm kiếm full-text đơn giản trong title và content.
         @Query("""
@@ -44,15 +51,18 @@ public interface PostRepository extends JpaRepository<Post, UUID> {
                         """)
         Page<Post> searchByKeyword(@Param("keyword") String keyword, Pageable pageable);
 
+        @Query("SELECT p FROM Post p WHERE LOWER(p.title) LIKE LOWER(CONCAT('%', :keyword, '%')) OR LOWER(p.content) LIKE LOWER(CONCAT('%', :keyword, '%'))")
+        Page<Post> searchByKeywordIncludingDeleted(@Param("keyword") String keyword, Pageable pageable);
+
         // Tăng view count bằng UPDATE trực tiếp, tránh load entity.
 
         @Modifying
         @Query("UPDATE Post p SET p.commentCount = p.commentCount + 1 WHERE p.id = :id AND p.deletedAt IS NULL")
-        void incrementCommentCount(UUID id);
+        int incrementCommentCount(UUID id);
 
         @Modifying
         @Query("UPDATE Post p SET p.commentCount = p.commentCount - 1 WHERE p.id = :id AND p.deletedAt IS NULL AND p.commentCount > 0")
-        void decrementCommentCount(UUID id);
+        int decrementCommentCount(UUID id);
 
         @Modifying
         @Query("UPDATE Post p SET p.reactionCount = p.reactionCount + 1 WHERE p.id = :id AND p.deletedAt IS NULL")
@@ -72,6 +82,10 @@ public interface PostRepository extends JpaRepository<Post, UUID> {
 
         @Query("SELECT p FROM Post p WHERE p.id = :id AND p.deletedAt IS NULL")
         Optional<Post> findActiveById(@Param("id") UUID id);
+
+        @Lock(LockModeType.PESSIMISTIC_WRITE)
+        @Query("SELECT p FROM Post p WHERE p.id = :id AND p.deletedAt IS NULL")
+        Optional<Post> lockActiveById(@Param("id") UUID id);
 
         @Query(value = "SELECT * FROM posts WHERE id = :postId", nativeQuery = true)
         Optional<Post> findPostIncludingDeleted(@Param("postId") UUID postId);

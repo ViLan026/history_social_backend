@@ -33,15 +33,15 @@ public class AdminPostService {
     @Transactional(readOnly = true)
     public Page<AdminPostResponse> getPosts(PostStatus status, Pageable pageable) {
         Page<Post> posts = status == null
-                ? postRepository.findAllActive(pageable)
-                : postRepository.findByStatusAndDeletedAtIsNull(status, pageable);
+                ? postRepository.findAllIncludingDeleted(pageable)
+                : postRepository.findByStatus(status, pageable);
 
         return posts.map(this::toAdminPostResponse);
     }
 
     @Transactional(readOnly = true)
     public AdminPostDetailResponse getPostDetail(UUID postId) {
-        Post post = postRepository.findActiveById(postId)
+        Post post = postRepository.findPostIncludingDeleted(postId)
                 .orElseThrow(() -> new AppException(ErrorCode.POST_NOT_FOUND));
 
 
@@ -50,7 +50,7 @@ public class AdminPostService {
                 .title(post.getTitle())
                 .content(post.getContent())
                 .authorId(post.getAuthorId())
-                .authorName(userQueryService.getUserName(post.getAuthorId()))
+                .authorName(userQueryService.getUserNameIncludingDeleted(post.getAuthorId()))
                 .status(post.getStatus())
                 .commentCount(post.getCommentCount())
                 .reactionCount(post.getReactionCount())
@@ -82,7 +82,7 @@ public class AdminPostService {
                 .title(post.getTitle())
                 .contentPreview(buildPreview(post.getContent()))
                 .authorId(post.getAuthorId())
-                .authorName(userQueryService.getUserName(post.getAuthorId()))
+                .authorName(userQueryService.getUserNameIncludingDeleted(post.getAuthorId()))
                 .status(post.getStatus())
                 .commentCount(post.getCommentCount())
                 .reactionCount(post.getReactionCount())
@@ -90,6 +90,7 @@ public class AdminPostService {
                 .reportCount(getReportCount(post.getId()))
                 .createdAt(post.getCreatedAt())
                 .updatedAt(post.getUpdatedAt())
+                .deletedAt(post.getDeletedAt())
                 .build();
     }
 

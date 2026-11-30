@@ -26,5 +26,6 @@ public class UserSummaryResponse {
     Set<Role> roles;
     String username;
     Instant createdAt;
+    Instant deletedAt;
 
 }

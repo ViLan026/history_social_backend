@@ -38,29 +38,28 @@ public class UserQueryService {
     }
 
     public Profile getProfileByUserId(UUID userId) {
-
+        validateUserExists(userId);
         return profileRepository.findById(userId)
                 .orElseThrow(() -> new AppException(ErrorCode.PROFILE_NOT_FOUND));
     }
 
     public void validateUserExists(UUID userId) {
 
-        if (!userRepository.existsById(userId)) {
+        if (userRepository.findActiveById(userId).isEmpty()) {
 
             throw new AppException(ErrorCode.USER_NOT_FOUND);
         }
     }
 
     public Map<UUID, Profile> getProfilesByUserIds(List<UUID> userIds) {
-        return profileRepository.findAllByUserIdIn(userIds)
-                .stream()
-                .collect(Collectors.toMap(Profile::getUserId, profile -> profile));
+        return userRepository.findUsersWithProfileByIds(Set.copyOf(userIds)).stream()
+                .filter(user -> user.getProfile() != null)
+                .collect(Collectors.toMap(User::getId, User::getProfile));
     }
 
     @Transactional(readOnly = true)
     public String getUserName(UUID id) {
-        String name = userRepository.findUsernameByUserId(id);
-        return name;
+        return userRepository.findUsernameByUserId(id);
     }
 
     protected User findUserWithDetails(UUID id) {
@@ -69,24 +68,29 @@ public class UserQueryService {
     }
 
     public User findByEmail(String email) {
-        return userRepository.findByEmail(email == null ? null : email.trim().toLowerCase(Locale.ROOT))
+        return userRepository.findActiveByEmail(email == null ? null : email.trim().toLowerCase(Locale.ROOT))
                 .orElseThrow(() -> new AppException(ErrorCode.UNAUTHENTICATED));
     }
 
     public User findById(UUID id) {
-        return userRepository.findById(id)
+        return userRepository.findActiveById(id)
                 .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
     }
 
     public UUID getUserIdByEmail(String email) {
-        return userRepository.findByEmail(email)
+        return userRepository.findActiveByEmail(email)
                 .map(User::getId)
                 .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
     }
 
+    @Transactional(readOnly = true)
+    public String getUserNameIncludingDeleted(UUID id) {
+        return userRepository.findUsernameByUserIdIncludingDeleted(id);
+    }
+
     // Trả về Map để Module Reaction dễ dàng lấy thông tin theo UUID
     public Map<UUID, UserReactionResponse> getUserReactionInfoMap(Set<UUID> userIds) {
-        List<User> users = userRepository.findAllById(userIds);
+        List<User> users = userRepository.findUsersWithProfileByIds(userIds);
 
         return users.stream().collect(Collectors.toMap(
                 User::getId,
@@ -98,7 +102,7 @@ public class UserQueryService {
     }
     
     public Map<UUID, ProfileResponse> getUsergetUserFollowInfoMap(Set<UUID> userIds) {
-        List<User> users = userRepository.findAllById(userIds);
+        List<User> users = userRepository.findUsersWithProfileByIds(userIds);
 
         return users.stream().collect(Collectors.toMap(
                 User::getId,

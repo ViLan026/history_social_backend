@@ -50,8 +50,8 @@ public class UserService {
                 Sort.by(Sort.Direction.DESC, "createdAt"));
 
         Page<User> userPage = (keyword == null || keyword.isBlank())
-                ? userRepository.findAll(pageable)
-                : userRepository.searchUsers(keyword.trim(), pageable);
+                ? userRepository.findAllIncludingDeleted(pageable)
+                : userRepository.searchUsersIncludingDeleted(keyword.trim(), pageable);
 
         // Khi gọi .map(), Spring sẽ tự động lặp qua số lượng bản ghi đã lấy được
         return userPage.map(userMapper::toSummaryResponse);
@@ -61,7 +61,7 @@ public class UserService {
         // Lấy email của user hiện tại từ SecurityContext
         String currentUserEmail = SecurityUtils.getCurrentUserEmail();
 
-        User user = userRepository.findByEmail(currentUserEmail)
+        User user = userRepository.findActiveByEmail(currentUserEmail)
                 .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
 
         return userMapper.toResponse(user);
@@ -144,7 +144,7 @@ public class UserService {
 
     @Transactional
     public void changePassword(UUID id, ChangePasswordRequest request) {
-        User user = userRepository.findById(id)
+        User user = userRepository.findActiveById(id)
                 .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
 
         if (user.getStatus() != null && user.getStatus() != AccountStatus.ACTIVE) {
@@ -162,7 +162,7 @@ public class UserService {
 
     @Transactional
     public UserResponse lockUser(UUID id) {
-        User user = userRepository.findById(id)
+        User user = userRepository.findActiveById(id)
                 .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
         user.setStatus(AccountStatus.INACTIVE);
         return userMapper.toResponse(userRepository.save(user));
@@ -170,7 +170,7 @@ public class UserService {
 
     @Transactional
     public UserResponse unlockUser(UUID id) {
-        User user = userRepository.findById(id)
+        User user = userRepository.findActiveById(id)
                 .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
         user.setStatus(AccountStatus.ACTIVE);
         return userMapper.toResponse(userRepository.save(user));

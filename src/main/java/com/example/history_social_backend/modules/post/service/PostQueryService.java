@@ -38,7 +38,7 @@ public class PostQueryService {
     private final FeedRankingService feedRankingService;
 
     public boolean existsById(UUID id) {
-        return postRepository.existsById(id);
+        return postRepository.existsActiveById(id);
     }
 
     @Transactional
@@ -57,7 +57,7 @@ public class PostQueryService {
     @Transactional(readOnly = true)
     public Page<FeedPostResponse> getPublishedPosts(Pageable pageable) {
 
-        Page<Post> posts = postRepository.findByStatus(
+        Page<Post> posts = postRepository.findByStatusAndDeletedAtIsNull(
                 PostStatus.PUBLISHED,
                 pageable);
 
@@ -109,7 +109,7 @@ public class PostQueryService {
 
     @Transactional(readOnly = true)
     public Page<FeedPostResponse> getPostsByAuthor(UUID authorId, Pageable pageable) {
-        Page<Post> posts = postRepository.findByAuthorIdAndStatus(authorId, PostStatus.PUBLISHED, pageable);
+        Page<Post> posts = postRepository.findByAuthorIdAndStatusAndDeletedAtIsNull(authorId, PostStatus.PUBLISHED, pageable);
         if (posts.isEmpty()) {
             return posts.map(postMapper::toFeedPostResponse);
         }
@@ -171,7 +171,7 @@ public class PostQueryService {
     @Transactional(readOnly = true)
     public Page<FeedPostResponse> getPublicPublishedPosts(Pageable pageable) {
 
-        Page<Post> posts = postRepository.findByStatus(
+        Page<Post> posts = postRepository.findByStatusAndDeletedAtIsNull(
                 PostStatus.PUBLISHED,
                 pageable);
 
@@ -224,7 +224,7 @@ public class PostQueryService {
     public Page<FeedPostResponse> getMyPosts(Pageable pageable) {
         UUID currentUserId = SecurityUtils.getCurrentUserId();
 
-        Page<Post> posts = postRepository.findByAuthorIdAndStatusIn(
+        Page<Post> posts = postRepository.findByAuthorIdAndStatusInAndDeletedAtIsNull(
                 currentUserId,
                 List.of(
                         PostStatus.DRAFT,
@@ -283,7 +283,7 @@ public class PostQueryService {
             throw new AppException(ErrorCode.INVALID_POST_STATUS);
         }
 
-        Post post = postRepository.findById(postId)
+        Post post = postRepository.findActiveById(postId)
                 .orElseThrow(() -> new AppException(ErrorCode.POST_NOT_FOUND));
 
         post.setStatus(status);

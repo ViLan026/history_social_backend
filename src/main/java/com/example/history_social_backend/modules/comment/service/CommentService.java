@@ -65,7 +65,6 @@ public class CommentService {
         comment.validateContent();
 
         Comment savedComment = commentRepository.save(comment);
-        postQueryService.increaseCommentCount(postId);
 // thiếu lưu 
         AiHateSpeechResponse hsdResult = aiModerationService.detectCommentHateSpeech(request.getContent());
 
@@ -89,6 +88,8 @@ public class CommentService {
 
             return commentMapper.toResponse(savedComment);
         }
+
+        postQueryService.increaseCommentCount(postId);
 
         FeedPostResponse post = postQueryService.getPostById(postId);
         UUID postOwnerId = post.getAuthor().getUserId();
@@ -202,7 +203,7 @@ public class CommentService {
 
         Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
 
-        Page<Comment> commentPage = commentRepository.findByPostIdAndNotDeleted(postId, pageable);
+        Page<Comment> commentPage = commentRepository.findVisibleByPostId(postId, pageable);
 
         // Lấy toàn bộ authorId trong page hiện tại
         Set<UUID> authorIds = commentPage.getContent()
@@ -251,9 +252,12 @@ public class CommentService {
             throw new AppException(ErrorCode.DELETE_COMMENT_FORBIDDEN);
         }
 
+        boolean wasVisible = comment.getDeletedAt() == null && Boolean.TRUE.equals(comment.getIsVisible());
         comment.markAsDeleted();
         commentRepository.save(comment);
-        postQueryService.decreaseCommentCount(comment.getPostId());
+        if (wasVisible) {
+            postQueryService.decreaseCommentCount(comment.getPostId());
+        }
 
         return "success";
     }
@@ -306,8 +310,11 @@ public class CommentService {
         Comment comment = commentRepository.findById(commentId)
                 .orElseThrow(() -> new AppException(ErrorCode.COMMENT_NOT_FOUND));
 
+        boolean wasVisible = Boolean.TRUE.equals(comment.getIsVisible());
         comment.markAsDeleted();
         commentRepository.save(comment);
-        postQueryService.decreaseCommentCount(comment.getPostId());
+        if (wasVisible) {
+            postQueryService.decreaseCommentCount(comment.getPostId());
+        }
     }
 }

@@ -13,11 +13,12 @@ import java.util.UUID;
 public interface CommentRepository extends JpaRepository<Comment, UUID> {
 
     @Query("""
-            SELECT c FROM Comment c 
-            WHERE c.postId = :postId 
+            SELECT c FROM Comment c
+            WHERE c.postId = :postId
             AND c.deletedAt IS NULL
+            AND c.isVisible = true
             """)
-    Page<Comment> findByPostIdAndNotDeleted(@Param("postId") UUID postId, Pageable pageable);
+    Page<Comment> findVisibleByPostId(@Param("postId") UUID postId, Pageable pageable);
 
     @Query(value = "SELECT * FROM comments WHERE id = :commentId", nativeQuery = true)
     Optional<CommentProjection> findByIdIncludingDeleted(@Param("commentId") UUID commentId);

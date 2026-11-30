@@ -11,7 +11,6 @@ import com.example.history_social_backend.modules.post.dto.request.PostUpdateReq
 import com.example.history_social_backend.modules.post.dto.response.PostResponse;
 import com.example.history_social_backend.modules.post.dto.response.UpdatePostStatusResponse;
 import com.example.history_social_backend.modules.post.mapper.PostMapper;
-import com.example.history_social_backend.modules.post.repository.PostMediaRepository;
 import com.example.history_social_backend.modules.post.repository.PostRepository;
 
 import lombok.RequiredArgsConstructor;
@@ -47,7 +46,6 @@ import org.springframework.context.ApplicationEventPublisher;
 public class PostService {
 
     private final PostRepository postRepository;
-    private final PostMediaRepository postMediaRepository;
     private final CloudinaryService cloudinaryService;
     private final PostMapper postMapper;
     private final PostTagService tagService;
@@ -283,37 +281,37 @@ public class PostService {
 
     @Transactional
     public void deletePost(UUID postId, UUID currentUserId) {
-        Post post = postRepository.findById(postId)
+        Post post = postRepository.findActiveById(postId)
                 .orElseThrow(() -> new AppException(ErrorCode.POST_NOT_FOUND));
 
         if (!post.getAuthorId().equals(currentUserId)) {
             throw new AppException(ErrorCode.POST_FORBIDDEN);
         }
 
-        List<PostMedia> mediaList = postMediaRepository.findByPostIdOrderByDisplayOrder(postId);
-
-        postRepository.delete(post);
-
-        // Dùng Batch Delete
-        CompletableFuture.runAsync(() -> {
-            Map<String, List<String>> groupedByType = mediaList.stream()
-                    .collect(Collectors.groupingBy(
-                            PostMedia::getResourceType,
-                            Collectors.mapping(PostMedia::getPublicId, Collectors.toList())));
-
-            groupedByType.forEach((resourceType, publicIds) -> {
-                try {
-                    cloudinaryService.deleteFiles(publicIds, resourceType);
-                    log.debug("Batch deleted Cloudinary assets type: {}", resourceType);
-                } catch (Exception e) {
-                    log.warn("Failed to batch delete type {}: {}", resourceType, e.getMessage());
-                }
-            });
-        }, uploadExecutor);
+        post.setDeletedAt(java.time.Instant.now());
+        postRepository.save(post);
 
         // eventPublisher.publishEvent(new PostDeletedEvent(this, postId,
         // currentUserId));
         log.info("Post deleted: postId={}, by={}", postId, currentUserId);
+    }
+
+    @Transactional
+    public void restorePost(UUID postId, UUID currentUserId) {
+        Post post = postRepository.findPostIncludingDeleted(postId)
+                .orElseThrow(() -> new AppException(ErrorCode.POST_NOT_FOUND));
+
+        if (!post.getAuthorId().equals(currentUserId)) {
+            throw new AppException(ErrorCode.POST_FORBIDDEN);
+        }
+
+        // Idempotent: restoring an active post leaves it unchanged.
+        if (post.getDeletedAt() != null) {
+            post.setDeletedAt(null);
+            postRepository.save(post);
+        }
+
+        log.info("Post restored: postId={}, by={}", postId, currentUserId);
     }
 
     // PRIVATE HELPERS
@@ -409,7 +407,7 @@ public class PostService {
 
         UUID currentUserId = SecurityUtils.getCurrentUserId();
 
-        Post post = postRepository.findById(postId)
+        Post post = postRepository.findActiveById(postId)
                 .orElseThrow(() -> new AppException(ErrorCode.POST_NOT_FOUND));
 
         if (!post.getAuthorId().equals(currentUserId)) {

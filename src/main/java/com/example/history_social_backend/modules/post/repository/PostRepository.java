@@ -21,54 +21,61 @@ public interface PostRepository extends JpaRepository<Post, UUID> {
         @Query("""
                         SELECT DISTINCT p FROM Post p
                         LEFT JOIN FETCH p.mediaList
-                        WHERE p.id = :id
+                        WHERE p.id = :id AND p.deletedAt IS NULL
                         """)
         Optional<Post> findByIdWithDetails(@Param("id") UUID id);
 
-        Page<Post> findByAuthorId(UUID authorId, Pageable pageable);
+        Page<Post> findByAuthorIdAndDeletedAtIsNull(UUID authorId, Pageable pageable);
 
-        Page<Post> findByAuthorIdAndStatusIn(UUID authorId, Collection<PostStatus> statuses, Pageable pageable);
+        Page<Post> findByAuthorIdAndStatusInAndDeletedAtIsNull(UUID authorId, Collection<PostStatus> statuses, Pageable pageable);
 
-        Page<Post> findByAuthorIdAndStatus(UUID authorId, PostStatus status, Pageable pageable);
+        Page<Post> findByAuthorIdAndStatusAndDeletedAtIsNull(UUID authorId, PostStatus status, Pageable pageable);
 
-        Page<Post> findAll(Pageable pageable);
+        @Query("SELECT p FROM Post p WHERE p.deletedAt IS NULL")
+        Page<Post> findAllActive(Pageable pageable);
 
-        Page<Post> findByStatus(PostStatus status, Pageable pageable);
+        Page<Post> findByStatusAndDeletedAtIsNull(PostStatus status, Pageable pageable);
 
         // Tìm kiếm full-text đơn giản trong title và content.
         @Query("""
                         SELECT p FROM Post p
-                        WHERE LOWER(p.title)   LIKE LOWER(CONCAT('%', :keyword, '%'))
-                           OR LOWER(p.content) LIKE LOWER(CONCAT('%', :keyword, '%'))
+                        WHERE p.deletedAt IS NULL AND (LOWER(p.title)   LIKE LOWER(CONCAT('%', :keyword, '%'))
+                           OR LOWER(p.content) LIKE LOWER(CONCAT('%', :keyword, '%')))
                         """)
         Page<Post> searchByKeyword(@Param("keyword") String keyword, Pageable pageable);
 
         // Tăng view count bằng UPDATE trực tiếp, tránh load entity.
 
         @Modifying
-        @Query("UPDATE Post p SET p.commentCount = p.commentCount + 1 WHERE p.id = :id")
+        @Query("UPDATE Post p SET p.commentCount = p.commentCount + 1 WHERE p.id = :id AND p.deletedAt IS NULL")
         void incrementCommentCount(UUID id);
 
         @Modifying
-        @Query("UPDATE Post p SET p.commentCount = p.commentCount - 1 WHERE p.id = :id AND p.commentCount > 0")
+        @Query("UPDATE Post p SET p.commentCount = p.commentCount - 1 WHERE p.id = :id AND p.deletedAt IS NULL AND p.commentCount > 0")
         void decrementCommentCount(UUID id);
 
         @Modifying
-        @Query("UPDATE Post p SET p.reactionCount = p.reactionCount + 1 WHERE p.id = :id")
+        @Query("UPDATE Post p SET p.reactionCount = p.reactionCount + 1 WHERE p.id = :id AND p.deletedAt IS NULL")
         void incrementReactionCount(UUID id);
 
         @Modifying
-        @Query("UPDATE Post p SET p.reactionCount = p.reactionCount - 1 WHERE p.id = :id")
+        @Query("UPDATE Post p SET p.reactionCount = p.reactionCount - 1 WHERE p.id = :id AND p.deletedAt IS NULL")
         void decrementReactionCount(UUID id);
 
         @Modifying
-        @Query("UPDATE Post p SET p.bookmarkCount = p.bookmarkCount + 1 WHERE p.id = :id")
+        @Query("UPDATE Post p SET p.bookmarkCount = p.bookmarkCount + 1 WHERE p.id = :id AND p.deletedAt IS NULL")
         void incrementBookmarkCount(UUID id);
 
         @Modifying
-        @Query("UPDATE Post p SET p.bookmarkCount = p.bookmarkCount - 1 WHERE p.id = :id AND p.bookmarkCount > 0")
+        @Query("UPDATE Post p SET p.bookmarkCount = p.bookmarkCount - 1 WHERE p.id = :id AND p.deletedAt IS NULL AND p.bookmarkCount > 0")
         void decrementBookmarkCount(UUID id);
+
+        @Query("SELECT p FROM Post p WHERE p.id = :id AND p.deletedAt IS NULL")
+        Optional<Post> findActiveById(@Param("id") UUID id);
 
         @Query(value = "SELECT * FROM posts WHERE id = :postId", nativeQuery = true)
         Optional<Post> findPostIncludingDeleted(@Param("postId") UUID postId);
+
+        @Query(value = "SELECT EXISTS (SELECT 1 FROM posts WHERE id = :id AND deleted_at IS NULL)", nativeQuery = true)
+        boolean existsActiveById(@Param("id") UUID id);
 }

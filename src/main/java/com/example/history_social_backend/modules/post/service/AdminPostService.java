@@ -33,15 +33,15 @@ public class AdminPostService {
     @Transactional(readOnly = true)
     public Page<AdminPostResponse> getPosts(PostStatus status, Pageable pageable) {
         Page<Post> posts = status == null
-                ? postRepository.findAll(pageable)
-                : postRepository.findByStatus(status, pageable);
+                ? postRepository.findAllActive(pageable)
+                : postRepository.findByStatusAndDeletedAtIsNull(status, pageable);
 
         return posts.map(this::toAdminPostResponse);
     }
 
     @Transactional(readOnly = true)
     public AdminPostDetailResponse getPostDetail(UUID postId) {
-        Post post = postRepository.findById(postId)
+        Post post = postRepository.findActiveById(postId)
                 .orElseThrow(() -> new AppException(ErrorCode.POST_NOT_FOUND));
 
 
@@ -66,7 +66,7 @@ public class AdminPostService {
     public AdminPostDetailResponse updatePostStatus(UUID postId, PostStatus status) {
         validateAdminStatus(status);
 
-        Post post = postRepository.findById(postId)
+        Post post = postRepository.findActiveById(postId)
                 .orElseThrow(() -> new AppException(ErrorCode.POST_NOT_FOUND));
 
         post.setStatus(status);

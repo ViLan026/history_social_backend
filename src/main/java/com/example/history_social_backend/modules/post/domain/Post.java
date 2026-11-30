@@ -13,14 +13,9 @@ import com.example.history_social_backend.common.utils.UuidV7;
 import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
-import org.hibernate.annotations.SQLDelete;
-import org.hibernate.annotations.SQLRestriction;
 
 @Entity
 @Table(name = "posts")
-@SQLDelete(sql = "UPDATE posts SET deleted_at = NOW() WHERE id = ?")
-// tự động gắn thêm điều kiện WHERE deleted_at IS NULL vào mọi câu lệnh SELECT
-@SQLRestriction("deleted_at IS NULL")
 @Getter
 @Setter
 @NoArgsConstructor

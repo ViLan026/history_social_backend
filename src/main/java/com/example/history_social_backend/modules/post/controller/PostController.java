@@ -11,6 +11,7 @@ import com.example.history_social_backend.modules.post.dto.response.PostResponse
 import com.example.history_social_backend.modules.post.dto.response.UpdatePostStatusResponse;
 import com.example.history_social_backend.modules.post.service.PostQueryService;
 import com.example.history_social_backend.modules.post.service.PostService;
+import com.example.history_social_backend.core.security.SecurityUtils;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -102,6 +103,18 @@ public class PostController {
 
         PostResponse response = postService.updatePost(id, request, files);
         return ApiResponse.success(response);
+    }
+
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deletePost(@PathVariable UUID id) {
+        postService.deletePost(id, SecurityUtils.getCurrentUserId());
+    }
+
+    @PatchMapping("/{id}/restore")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void restorePost(@PathVariable UUID id) {
+        postService.restorePost(id, SecurityUtils.getCurrentUserId());
     }
 
     @PatchMapping("/{postId}/status")

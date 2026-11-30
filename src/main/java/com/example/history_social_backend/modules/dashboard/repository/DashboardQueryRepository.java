@@ -47,13 +47,13 @@ public class DashboardQueryRepository {
     // POST STATS
 
     public long countAllPosts() {
-        return em.createQuery("SELECT COUNT(p) FROM Post p", Long.class)
+        return em.createQuery("SELECT COUNT(p) FROM Post p WHERE p.deletedAt IS NULL", Long.class)
                 .getSingleResult();
     }
 
     public long countPostsByStatus(PostStatus status) {
         return em.createQuery(
-                "SELECT COUNT(p) FROM Post p WHERE p.status = :status",
+                "SELECT COUNT(p) FROM Post p WHERE p.status = :status AND p.deletedAt IS NULL",
                 Long.class)
                 .setParameter("status", status)
                 .getSingleResult();
@@ -61,7 +61,7 @@ public class DashboardQueryRepository {
 
     public List<Object[]> countPostsGroupByStatus() {
         return em.createQuery(
-                "SELECT p.status, COUNT(p) FROM Post p GROUP BY p.status",
+                "SELECT p.status, COUNT(p) FROM Post p WHERE p.deletedAt IS NULL GROUP BY p.status",
                 Object[].class)
                 .getResultList();
     }
@@ -70,7 +70,7 @@ public class DashboardQueryRepository {
         return em.createQuery(
                 "SELECT CAST(p.createdAt AS LocalDate), COUNT(p) " +
                         "FROM Post p " +
-                        "WHERE p.createdAt >= :from AND p.createdAt < :to " +
+                        "WHERE p.createdAt >= :from AND p.createdAt < :to AND p.deletedAt IS NULL " +
                         "GROUP BY CAST(p.createdAt AS LocalDate) " +
                         "ORDER BY CAST(p.createdAt AS LocalDate) ASC",
                 Object[].class)
@@ -107,7 +107,7 @@ public class DashboardQueryRepository {
         return em.createQuery(
                 "SELECT p.id, p.title, p.authorId, p.status, p.createdAt, COUNT(r) " +
                         "FROM Post p JOIN Report r ON r.targetId = p.id " +
-                        "WHERE r.targetType = 'POST' " +
+                        "WHERE r.targetType = 'POST' AND p.deletedAt IS NULL " +
                         "GROUP BY p.id, p.title, p.authorId, p.status, p.createdAt " +
                         "ORDER BY COUNT(r) DESC",
                 Object[].class)
@@ -131,7 +131,9 @@ public class DashboardQueryRepository {
     // COMMENT STATS
 
     public long countAllComments() {
-        return em.createQuery("SELECT COUNT(c) FROM Comment c", Long.class)
+        return em.createQuery(
+                        "SELECT COUNT(c) FROM Comment c WHERE c.deletedAt IS NULL AND c.isVisible = true",
+                        Long.class)
                 .getSingleResult();
     }
 
@@ -140,6 +142,7 @@ public class DashboardQueryRepository {
                 "SELECT CAST(c.createdAt AS LocalDate), COUNT(c) " +
                         "FROM Comment c " +
                         "WHERE c.createdAt >= :from AND c.createdAt < :to " +
+                        "AND c.deletedAt IS NULL AND c.isVisible = true " +
                         "GROUP BY CAST(c.createdAt AS LocalDate) " +
                         "ORDER BY CAST(c.createdAt AS LocalDate) ASC",
                 Object[].class)

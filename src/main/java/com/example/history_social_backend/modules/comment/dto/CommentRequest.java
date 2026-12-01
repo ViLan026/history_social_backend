@@ -21,7 +21,7 @@ public class CommentRequest {
 
     UUID parentId;
 
-    @NotBlank(message = "Nội dung bình luận không được để trống")
-    @Size(max = 2000, message = "Nội dung bình luận tối đa 2000 ký tự")
+    @NotBlank(message = "Comment không được để trống")
+    @Size(max = 5000, message = "Comment không được vượt quá 5000 ký tự")
     String content;
 }

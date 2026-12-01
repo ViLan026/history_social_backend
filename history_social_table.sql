@@ -223,7 +223,7 @@ CREATE TABLE comments (
     author_id UUID NOT NULL,
     parent_id UUID,
 
-    content TEXT NOT NULL,
+    content VARCHAR(5000) NOT NULL,
 
     is_visible BOOLEAN NOT NULL DEFAULT TRUE,
     hidden_reason TEXT,
@@ -242,7 +242,10 @@ CREATE TABLE comments (
     -- Đảm bảo comment cha thuộc cùng bài viết
     CONSTRAINT fk_comments_parent FOREIGN KEY (parent_id, post_id) REFERENCES comments(id, post_id) ON DELETE CASCADE,
 
-    CONSTRAINT chk_comments_content CHECK (LENGTH(TRIM(content)) > 0)
+    CONSTRAINT chk_comments_content CHECK (LENGTH(TRIM(content)) > 0),
+
+    CONSTRAINT chk_comments_content_length
+        CHECK (char_length(trim(content)) BETWEEN 1 AND 5000)
 );
 
 

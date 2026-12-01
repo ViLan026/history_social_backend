@@ -29,6 +29,7 @@ import com.example.history_social_backend.modules.notification.event.CommentCrea
 import com.example.history_social_backend.modules.notification.event.CommentRepliedEvent;
 
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -262,28 +263,35 @@ public class CommentService {
 
     @Transactional(readOnly = true)
     public TargetPreviewResponse getCommentPreviewForModeration(UUID commentId) {
-        return commentRepository.findByIdIncludingDeleted(commentId)
-                .map(projection -> {
-                    String authorName = userQueryService.getUserNameIncludingDeleted(projection.getAuthorId());
 
-                    // Tạo preview content (giới hạn 300 ký tự cho comment)
-                    String content = projection.getContent();
-                    String contentPreview = content;
-                    if (content != null && content.length() > 300) {
-                        contentPreview = content.substring(0, 300) + "...";
-                    }
+        Optional<CommentRepository.CommentProjection> commentOptional = commentRepository
+                .findByIdIncludingDeleted(commentId);
 
-                    return TargetPreviewResponse.builder()
-                            .id(projection.getId())
-                            .content(contentPreview)
-                            .authorId(projection.getAuthorId())
-                            .authorName(authorName)
-                            .isDeleted(projection.getDeletedAt() != null)
-                            .isHiddenByAdmin(false)
-                            .isHiddenByAuthor(false)
-                            .build();
-                })
-                .orElse(null);
+        if (commentOptional.isEmpty()) {
+            return null;
+        }
+
+        CommentRepository.CommentProjection projection = commentOptional.get();
+
+        String authorName = userQueryService.getUserNameIncludingDeleted(
+                projection.getAuthorId());
+
+        String content = projection.getContent();
+        String contentPreview = content;
+
+        if (content != null && content.length() > 300) {
+            contentPreview = content.substring(0, 300) + "...";
+        }
+
+        return TargetPreviewResponse.builder()
+                .id(projection.getId())
+                .content(contentPreview)
+                .authorId(projection.getAuthorId())
+                .authorName(authorName)
+                .isDeleted(projection.getDeletedAt() != null)
+                .isHiddenByAdmin(!Boolean.TRUE.equals(projection.getIsVisible()))
+                .isHiddenByAuthor(false)
+                .build();
     }
 
     @Transactional

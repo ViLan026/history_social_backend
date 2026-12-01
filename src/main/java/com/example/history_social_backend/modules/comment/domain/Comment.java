@@ -37,7 +37,7 @@ public class Comment extends BaseEntity {
     @Column(name = "parent_id")
     UUID parentId;
 
-    @Column(nullable = false, columnDefinition = "TEXT")
+    @Column(name = "content", nullable = false, length = 5000)
     String content;
 
     @Column(name = "deleted_at")

@@ -65,6 +65,11 @@ public class PostService {
         log.info("CREATE POST request status = {}", request.getStatus());
 
         UUID authorId = SecurityUtils.getCurrentUserId();
+
+        if (request.getStatus() != PostStatus.DRAFT && request.getStatus() != PostStatus.PUBLISHED) {
+            throw new AppException(ErrorCode.INVALID_POST_STATUS);
+        }
+
         // Service tự quyết định folder structure
         String folderName = getPostFolderForUser(authorId);
 
@@ -148,99 +153,118 @@ public class PostService {
         return savedPost;
     }
 
+    private record PostUpdateResult(
+            PostResponse response,
+            Map<String, String> filesToDelete) {
+    }
+
     // UPDATE
-    // Flow: Upload → Transaction DB → After commit → delete file cũ → If fail →
-    // rollback file mới
+    // Flow: Upload → Transaction DB → Delete old files
+    // If DB fails → Rollback newly uploaded files
+
     public PostResponse updatePost(UUID postId, PostUpdateRequest request, List<MultipartFile> newFiles) {
 
         UUID currentUserId = SecurityUtils.getCurrentUserId();
-
-        Post post = postRepository.findByIdWithDetails(postId)
-                .orElseThrow(() -> new AppException(ErrorCode.POST_NOT_FOUND));
-
-        if (!post.getAuthorId().equals(currentUserId)) {
-            throw new AppException(ErrorCode.POST_FORBIDDEN);
-        }
-
         String folderName = getPostFolderForUser(currentUserId);
 
         // Upload file mới trước transaction
         List<UploadResult> newUploads = uploadFilesConcurrentlyWithRollback(newFiles, folderName);
 
-        // Chuẩn bị danh sách file cần xóa
+        try {
+            // Cập nhật DB trong transaction
+            PostUpdateResult result = self.applyUpdateWithinTransaction(
+                    postId,
+                    currentUserId,
+                    request,
+                    newUploads);
+
+            // Chỉ xóa file cũ sau khi transaction DB thành công
+            if (!result.filesToDelete().isEmpty()) {
+                deleteCloudinaryFiles(result.filesToDelete());
+            }
+
+            return result.response();
+
+        } catch (Exception e) {
+            log.warn("Update DB thất bại, tiến hành dọn dẹp các file mới tải lên.");
+
+            CompletableFuture.runAsync(
+                    () -> rollbackUploadedFiles(newUploads),
+                    uploadExecutor);
+
+            throw e;
+        }
+    }
+
+    @Transactional
+    public PostUpdateResult applyUpdateWithinTransaction(
+            UUID postId,
+            UUID currentUserId,
+            PostUpdateRequest request,
+            List<UploadResult> newUploads) {
+        Post post = postRepository.findByIdWithDetails(postId)
+                .orElseThrow(() -> new AppException(ErrorCode.POST_NOT_FOUND));
+
+        // Kiểm tra quyền sở hữu
+        if (!post.getAuthorId().equals(currentUserId)) {
+            throw new AppException(ErrorCode.POST_FORBIDDEN);
+        }
+
+        // Chuẩn bị danh sách file cũ cần xóa
         Map<String, String> filesToDelete = new HashMap<>();
+
         if (!CollectionUtils.isEmpty(request.getRemoveMediaPublicIds())) {
             post.getMediaList().stream()
                     .filter(m -> request.getRemoveMediaPublicIds().contains(m.getPublicId()))
                     .forEach(m -> filesToDelete.put(m.getPublicId(), m.getResourceType()));
+
+            post.getMediaList().removeIf(
+                    m -> request.getRemoveMediaPublicIds().contains(m.getPublicId()));
         }
 
-        Post updated;
-        try {
-            updated = self.applyUpdateWithinTransaction(post, request, newUploads);
-
-            if (!filesToDelete.isEmpty()) {
-                deleteCloudinaryFiles(filesToDelete); // Gọi hàm batch delete
-            }
-
-        } catch (Exception e) {
-            log.warn("Update DB thất bại, tiến hành dọn dẹp các file mới tải lên...");
-            CompletableFuture.runAsync(() -> rollbackUploadedFiles(newUploads), uploadExecutor);
-            throw e;
-        }
-
-        // eventPublisher.publishEvent(new PostUpdatedEvent(
-        // this, updated.getId(), currentUserId, "Post content updated"));
-
-        return postMapper.toPostResponse(updated);
-    }
-
-    @Transactional
-    public Post applyUpdateWithinTransaction(Post post, PostUpdateRequest request, List<UploadResult> newUploads) {
-        if (request.getTitle() != null)
+        // Update thông tin bài viết
+        if (request.getTitle() != null) {
             post.setTitle(request.getTitle());
-        if (request.getContent() != null)
-            post.setContent(request.getContent());
-        if (request.getStatus() != null)
-            post.setStatus(request.getStatus());
-
-        // Xóa media TRONG transaction
-        if (!CollectionUtils.isEmpty(request.getRemoveMediaPublicIds())) {
-            post.getMediaList().removeIf(m -> request.getRemoveMediaPublicIds().contains(m.getPublicId()));
-            log.warn("Xóa media TRONG transaction ở update post thành công");
         }
 
+        if (request.getContent() != null) {
+            post.setContent(request.getContent());
+        }
+
+        // Đánh lại thứ tự media
         post.getMediaList().sort(Comparator.comparingInt(PostMedia::getDisplayOrder));
 
-        // Đánh lại số thứ tự liên tục từ 0, 1, 2...
         for (int i = 0; i < post.getMediaList().size(); i++) {
             post.getMediaList().get(i).setDisplayOrder(i);
         }
 
-        // Thêm media
+        // Thêm media mới
         int nextOrder = post.getMediaList().size();
+
         for (int i = 0; i < newUploads.size(); i++) {
             UploadResult ur = newUploads.get(i);
+
             PostMedia media = PostMedia.builder()
                     .mediaUrl(ur.getMediaUrl())
                     .publicId(ur.getPublicId())
                     .resourceType(ur.getResourceType())
-                    .mediaType(cloudinaryService.resolveMediaType(ur.getResourceType())) // ✅ FIX
+                    .mediaType(cloudinaryService.resolveMediaType(ur.getResourceType()))
                     .displayOrder(nextOrder + i)
                     .build();
+
             post.addMedia(media);
-            log.warn("Thêm media ở update post thành công");
         }
 
         // Update Tag
         if (request.getTagNames() != null) {
 
-            post.getPostTags().clear();
-            postRepository.flush();
-
+            // Lấy tag cũ trước khi xóa
             Set<Tag> oldTags = post.getPostTags().stream()
                     .map(PostTag::getTag)
                     .collect(Collectors.toSet());
+
+            post.getPostTags().clear();
+            postRepository.flush();
 
             tagService.decreaseUsageCount(oldTags);
 
@@ -252,22 +276,21 @@ public class PostService {
             }
 
             tagService.increaseUsageCount(tags);
-            log.warn("Update tag ở update post thành công");
         }
 
-        // Update sources
+        // Update Sources
         if (request.getSources() != null) {
             post.getSources().clear();
 
             request.getSources().stream()
                     .map(postMapper::toSourceEntity)
                     .forEach(post::addSource);
-
-            log.warn("Update sources ở update post thành công");
         }
 
-        return post;
+        // Map response ngay trong transaction
+        PostResponse response = postMapper.toPostResponse(post);
 
+        return new PostUpdateResult(response, filesToDelete);
     }
 
     // DELETE

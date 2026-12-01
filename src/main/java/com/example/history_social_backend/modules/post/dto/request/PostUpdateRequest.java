@@ -20,7 +20,6 @@ public class PostUpdateRequest {
     @Size(max = 500)
     String title;
     String content;
-    PostStatus status;
     Set<String> tagNames;
 
     @Valid

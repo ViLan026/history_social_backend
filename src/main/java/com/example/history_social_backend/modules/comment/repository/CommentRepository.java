@@ -52,5 +52,7 @@ public interface CommentRepository extends JpaRepository<Comment, UUID> {
         UUID getAuthorId();
         String getContent();
         Instant getDeletedAt();
+        Boolean getIsVisible();
     }
+
 }

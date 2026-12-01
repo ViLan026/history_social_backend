@@ -1,6 +1,5 @@
 package com.example.history_social_backend.modules.report.dto.response;
 
-import java.util.List;
 import java.util.UUID;
 
 import lombok.AccessLevel;
@@ -31,6 +30,4 @@ public class TargetPreviewResponse {
     Boolean isHiddenByAdmin;
     Boolean isHiddenByAuthor;
 
-    List<PostFactCheckClaimResponse> factCheckClaims;
-    HateSpeechResultResponse hateSpeechResult;
 }

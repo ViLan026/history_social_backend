@@ -1,6 +1,7 @@
 package com.example.history_social_backend.modules.auth.service;
 
 import java.text.ParseException;
+import java.time.Instant;
 import java.util.Date;
 
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -98,7 +99,7 @@ public class AuthenticationService {
         SignedJWT jwt = SignedJWT.parse(token);
 
         String jti = jwt.getJWTClaimsSet().getJWTID();
-        Date expiry = jwt.getJWTClaimsSet().getExpirationTime();
+        Instant expiry = jwt.getJWTClaimsSet().getExpirationTime().toInstant();
 
         RefreshToken entity = RefreshToken.builder()
                 .id(jti)

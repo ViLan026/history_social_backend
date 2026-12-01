@@ -5,7 +5,6 @@ import lombok.*;
 import lombok.experimental.FieldDefaults;
 
 import java.time.Instant;
-import java.util.Date;
 import java.util.UUID;
 
 import com.example.history_social_backend.common.domain.BaseEntity;

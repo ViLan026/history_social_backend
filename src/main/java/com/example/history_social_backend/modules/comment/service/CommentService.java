@@ -26,7 +26,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.context.ApplicationEventPublisher;
 import com.example.history_social_backend.modules.notification.event.CommentCreatedEvent;
-import com.example.history_social_backend.modules.notification.event.CommentHiddenByHsdEvent;
 import com.example.history_social_backend.modules.notification.event.CommentRepliedEvent;
 
 import java.util.Map;
@@ -72,29 +71,6 @@ public class CommentService {
         comment.validateContent();
 
         Comment savedComment = commentRepository.save(comment);
-// thiếu lưu 
-        AiHateSpeechResponse hsdResult = aiModerationService.detectCommentHateSpeech(request.getContent());
-
-        commentHateSpeechService.saveResult(savedComment, hsdResult);
-        
-        boolean isViolation = commentHateSpeechService.isHateSpeech(hsdResult);
-
-        if (isViolation) {
-            savedComment.setIsVisible(false);
-            savedComment.setHiddenReason("HATE_SPEECH");
-            savedComment = commentRepository.save(savedComment);
-
-            applicationEventPublisher.publishEvent(
-                    CommentHiddenByHsdEvent.builder()
-                            .commentId(savedComment.getId())
-                            .postId(postId)
-                            .actorId(null)
-                            .recipientId(authorId)
-                            .reason("Hệ thống phát hiện bình luận có nội dung không phù hợp.")
-                            .build());
-
-            return commentMapper.toResponse(savedComment);
-        }
 
         postQueryService.increaseCommentCount(postId);
 
@@ -242,15 +218,13 @@ public class CommentService {
     public String deleteComment(UUID commentId) {
 
         UUID authorId = SecurityUtils.getCurrentUserId();
-        
+
         Comment comment = commentRepository.findById(commentId)
                 .orElseThrow(() -> new AppException(ErrorCode.COMMENT_NOT_FOUND));
 
         if (comment.getDeletedAt() != null) {
             throw new AppException(ErrorCode.COMMENT_ALREADY_DELETED);
         }
-
-        
 
         boolean isAuthor = comment.getAuthorId().equals(authorId);
         boolean isAdmin = isCurrentUserAdmin();

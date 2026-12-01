@@ -34,6 +34,5 @@ public class FeedPostResponse {
     UserReactionResponse author;
     @JsonIgnore
     Double rankingScore;
-    Boolean hasFactCheck;
 
 }

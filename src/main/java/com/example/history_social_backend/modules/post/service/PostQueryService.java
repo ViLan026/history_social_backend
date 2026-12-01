@@ -80,18 +80,10 @@ public class PostQueryService {
 
         Map<UUID, UserReactionResponse> userMap = userQueryService.getUserReactionInfoMap(authorIds);
 
-        Set<UUID> postIds = posts.getContent()
-                .stream()
-                .map(Post::getId)
-                .collect(Collectors.toSet());
-
-        Set<UUID> postIdsHavingFactCheck = postFactCheckClaimRepository.findPostIdsHavingFactCheck(postIds);
-
         List<FeedPostResponse> rankedContent = posts.getContent()
                 .stream()
                 .map(post -> {
                     FeedPostResponse response = postMapper.toFeedPostResponse(post);
-                    enrichFactCheckFlag(response, postIdsHavingFactCheck);
 
                     UserReactionResponse authorSummary = userMap.get(post.getAuthorId());
 
@@ -122,16 +114,8 @@ public class PostQueryService {
 
         UserReactionResponse authorSummary = userQueryService.getUserInfo(authorId);
 
-        Set<UUID> postIds = posts.getContent()
-                .stream()
-                .map(Post::getId)
-                .collect(Collectors.toSet());
-
-        Set<UUID> postIdsHavingFactCheck = postFactCheckClaimRepository.findPostIdsHavingFactCheck(postIds);
-
         return posts.map(post -> {
             FeedPostResponse response = postMapper.toFeedPostResponse(post);
-            enrichFactCheckFlag(response, postIdsHavingFactCheck);
             response.setAuthor(authorSummary);
             return response;
         });
@@ -192,18 +176,10 @@ public class PostQueryService {
 
         Map<UUID, UserReactionResponse> userMap = userQueryService.getUserReactionInfoMap(authorIds);
 
-        Set<UUID> postIds = posts.getContent()
-                .stream()
-                .map(Post::getId)
-                .collect(Collectors.toSet());
-
-        Set<UUID> postIdsHavingFactCheck = postFactCheckClaimRepository.findPostIdsHavingFactCheck(postIds);
-
         List<FeedPostResponse> rankedContent = posts.getContent()
                 .stream()
                 .map(post -> {
                     FeedPostResponse response = postMapper.toFeedPostResponse(post);
-                    enrichFactCheckFlag(response, postIdsHavingFactCheck);
 
                     response.setAuthor(userMap.get(post.getAuthorId()));
 
@@ -245,17 +221,9 @@ public class PostQueryService {
         }
 
         UserReactionResponse authorSummary = userQueryService.getUserInfo(currentUserId);
-
-        Set<UUID> postIds = posts.getContent()
-                .stream()
-                .map(Post::getId)
-                .collect(Collectors.toSet());
-
-        Set<UUID> postIdsHavingFactCheck = postFactCheckClaimRepository.findPostIdsHavingFactCheck(postIds);
-
+        
         return posts.map(post -> {
             FeedPostResponse response = postMapper.toFeedPostResponse(post);
-            enrichFactCheckFlag(response, postIdsHavingFactCheck);
             response.setAuthor(authorSummary);
             return response;
         });
@@ -301,10 +269,6 @@ public class PostQueryService {
     @Transactional
     public void rejectPostByAdmin(UUID postId) {
         updatePostStatusByAdmin(postId, PostStatus.REJECTED);
-    }
-
-    private void enrichFactCheckFlag(FeedPostResponse response, Set<UUID> postIdsHavingFactCheck) {
-        response.setHasFactCheck(postIdsHavingFactCheck.contains(response.getPostId()));
     }
 
 }

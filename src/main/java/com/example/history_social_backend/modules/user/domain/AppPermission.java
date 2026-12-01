@@ -27,7 +27,7 @@ public class AppPermission extends BaseEntity {
     @Column(updatable = false, nullable = false, columnDefinition = "uuid")
     UUID id;
 
-    @Column(nullable = false, unique = true, length = 50)
+    @Column(nullable = false, unique = true, length = 100)
     String name; // Tên quyền thực tế: "CREATE_POST", "UPDATE_USER"...
 
     @Column(name = "description", length = 255)

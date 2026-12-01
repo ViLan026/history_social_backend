@@ -10,8 +10,7 @@ CREATE TABLE users (
     updated_at TIMESTAMPTZ NULL,
     deleted_at TIMESTAMPTZ NULL,
 
-    CONSTRAINT chk_users_status
-        CHECK (status IN ('ACTIVE', 'INACTIVE', 'LOCKED'))
+    CONSTRAINT chk_users_status CHECK (status IN ('ACTIVE', 'INACTIVE', 'LOCKED'))
 );
 
 CREATE UNIQUE INDEX uq_users_email_active
@@ -351,7 +350,7 @@ CREATE TABLE notifications (
 
 
 CREATE TABLE reports (
-	    id UUID PRIMARY KEY,
+	id UUID PRIMARY KEY,
 
     reporter_id UUID NOT NULL,
 

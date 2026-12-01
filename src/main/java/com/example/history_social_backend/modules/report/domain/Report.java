@@ -51,7 +51,7 @@ public class Report extends BaseEntity {
     UUID targetId;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "reason_type", nullable = false, length = 30)
+    @Column(name = "reason_type", nullable = false, length = 50)
     ReportReasonType reasonType;
 
     @Column(name = "reason_text", columnDefinition = "TEXT")

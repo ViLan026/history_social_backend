@@ -12,7 +12,7 @@ import lombok.*;
 import lombok.experimental.FieldDefaults;
 
 @Entity
-@Table(name = "bookmarks", uniqueConstraints = @UniqueConstraint(columnNames = { "post_id", "user_id" }))
+@Table( name = "bookmarks")
 @Getter
 @Setter
 @NoArgsConstructor
@@ -34,3 +34,4 @@ public class Bookmark {
     @CreatedDate
     Instant createdAt;
 }
+

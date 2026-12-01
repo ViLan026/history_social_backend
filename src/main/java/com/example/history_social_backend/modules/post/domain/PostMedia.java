@@ -41,7 +41,7 @@ public class PostMedia extends BaseEntity {
     @Column(name = "resource_type", nullable = false, length = 20)
     String resourceType; // dùng cho Cloudinary
 
-    @Column(name = "display_order")
+    @Column(name = "display_order", nullable = false)
     @Builder.Default
     Integer displayOrder = 0; // thứ tự hiển thị media  
 

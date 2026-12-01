@@ -9,7 +9,6 @@ import lombok.experimental.FieldDefaults;
 @Entity
 @Table(name = "post_tags")
 @Getter
-@Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE)

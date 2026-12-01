@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 
+import java.time.Instant;
 import java.util.Date;
 import java.util.UUID;
 
@@ -26,7 +27,7 @@ public class RefreshToken extends BaseEntity {
     UUID userId;
 
     @Column(name = "expiry_time", nullable = false)
-    Date expiryTime;   // Thời gian hết hạn của refresh token
+    Instant expiryTime;   // Thời gian hết hạn của refresh token
 
     @Column(nullable = false)
     boolean revoked;  // Trạng thái của refresh token (đã bị thu hồi hay chưa)

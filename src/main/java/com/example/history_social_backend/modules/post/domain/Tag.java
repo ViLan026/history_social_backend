@@ -10,9 +10,7 @@ import lombok.*;
 import lombok.experimental.FieldDefaults;
 
 @Entity
-@Table(name = "tags", indexes = {
-        @Index(name = "idx_tag_name", columnList = "name")
-})
+@Table(name = "tags")
 @Getter
 @Setter
 @NoArgsConstructor
@@ -37,3 +35,6 @@ public class Tag extends BaseEntity {
 // @PrePersist: Trước INSERT
 // @PreUpdate: Trước UPDATE
 // @PreRemove: Trước DELETE
+
+
+

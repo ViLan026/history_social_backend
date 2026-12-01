@@ -281,7 +281,7 @@ public class PostService {
 
     @Transactional
     public void deletePost(UUID postId, UUID currentUserId) {
-        Post post = postRepository.findActiveById(postId)
+        Post post = postRepository.lockActiveById(postId)
                 .orElseThrow(() -> new AppException(ErrorCode.POST_NOT_FOUND));
 
         if (!post.getAuthorId().equals(currentUserId)) {

@@ -3,7 +3,7 @@ package com.example.history_social_backend.modules.comment.dto;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.UUID;
 
 @Getter
@@ -20,8 +20,8 @@ public class CommentResponse {
     String authorName;
     UUID parentId;
     String content;
-    LocalDateTime createdAt;
-    LocalDateTime updatedAt;
+    Instant createdAt;
+    Instant updatedAt;
     Boolean isVisible;
     String hiddenReason;
 }

@@ -412,7 +412,9 @@ CREATE TABLE on_this_day (
 
 
 
+CREATE INDEX idx_user_roles_role_id ON user_roles(role_id);
 
+CREATE INDEX idx_role_permissions_permission_id ON role_permissions(permission_id);
 
 CREATE INDEX idx_posts_author_created ON posts (author_id, created_at DESC);
 

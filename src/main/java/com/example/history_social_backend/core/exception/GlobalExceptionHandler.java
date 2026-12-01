@@ -13,7 +13,7 @@ import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.*;
 
 @ControllerAdvice
@@ -79,7 +79,7 @@ public class GlobalExceptionHandler {
                         .success(false)
                         .code(errorCode.getCode()) // Lấy mã số chính xác (VD: 1004, 1008...)
                         .message(finalMessage) // Lấy câu thông báo chính xác
-                        .timestamp(LocalDateTime.now())
+                        .timestamp(Instant.now())
                         .build());
     }
 
@@ -187,7 +187,7 @@ public class GlobalExceptionHandler {
                 .code(errorCode.getCode())
                 .message(errorCode.getMessage())
                 .errors(errors)
-                .timestamp(LocalDateTime.now())
+                .timestamp(Instant.now())
                 .build();
     }
 

@@ -8,8 +8,8 @@ import com.example.history_social_backend.modules.post.domain.PostStatus;
 import com.example.history_social_backend.modules.report.domain.ReportStatus;
 import com.example.history_social_backend.modules.user.domain.AccountStatus;
 
-import java.time.LocalDateTime;
 import java.util.List;
+import java.time.Instant;
 
 @Repository
 public class DashboardQueryRepository {
@@ -31,7 +31,7 @@ public class DashboardQueryRepository {
                 .getSingleResult();
     }
 
-    public List<Object[]> countNewUsersByDay(LocalDateTime from, LocalDateTime to) {
+    public List<Object[]> countNewUsersByDay(Instant from, Instant to) {
         return em.createQuery(
                 "SELECT CAST(u.createdAt AS LocalDate), COUNT(u) " +
                         "FROM User u " +
@@ -66,7 +66,7 @@ public class DashboardQueryRepository {
                 .getResultList();
     }
 
-    public List<Object[]> countNewPostsByDay(LocalDateTime from, LocalDateTime to) {
+    public List<Object[]> countNewPostsByDay(Instant from, Instant to) {
         return em.createQuery(
                 "SELECT CAST(p.createdAt AS LocalDate), COUNT(p) " +
                         "FROM Post p " +
@@ -137,7 +137,7 @@ public class DashboardQueryRepository {
                 .getSingleResult();
     }
 
-    public List<Object[]> countCommentsByDay(LocalDateTime from, LocalDateTime to) {
+    public List<Object[]> countCommentsByDay(Instant from, Instant to) {
         return em.createQuery(
                 "SELECT CAST(c.createdAt AS LocalDate), COUNT(c) " +
                         "FROM Comment c " +
@@ -168,7 +168,7 @@ public class DashboardQueryRepository {
                 .getResultList();
     }
 
-    public List<Object[]> countReactionsByDay(LocalDateTime from, LocalDateTime to) {
+    public List<Object[]> countReactionsByDay(Instant from, Instant to) {
         return em.createQuery(
                 "SELECT CAST(r.createdAt AS LocalDate), COUNT(r) " +
                         "FROM Reaction r " +
@@ -187,7 +187,7 @@ public class DashboardQueryRepository {
                 .getSingleResult();
     }
 
-    public List<Object[]> countBookmarksByDay(LocalDateTime from, LocalDateTime to) {
+    public List<Object[]> countBookmarksByDay(Instant from, Instant to) {
         return em.createQuery(
                 "SELECT CAST(b.createdAt AS LocalDate), COUNT(b) " +
                         "FROM Bookmark b " +
@@ -206,7 +206,7 @@ public class DashboardQueryRepository {
                 .getSingleResult();
     }
 
-    public List<Object[]> countFollowsByDay(LocalDateTime from, LocalDateTime to) {
+    public List<Object[]> countFollowsByDay(Instant from, Instant to) {
         return em.createQuery(
                 "SELECT CAST(f.createdAt AS LocalDate), COUNT(f) " +
                         "FROM Follow f " +

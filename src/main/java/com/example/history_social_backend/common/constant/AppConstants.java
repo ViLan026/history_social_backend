@@ -1,5 +1,7 @@
 package com.example.history_social_backend.common.constant;
 
+import java.time.ZoneId;
+
 public final class AppConstants {
 
     private AppConstants() {}
@@ -27,5 +29,7 @@ public final class AppConstants {
     // Cache (nếu dùng Redis sau này)
     public static final String CACHE_POST = "posts";
     public static final String CACHE_USER = "users";
+
+    public static final ZoneId APP_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
 
 }

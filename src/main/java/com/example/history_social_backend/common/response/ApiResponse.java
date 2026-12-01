@@ -3,7 +3,7 @@ package com.example.history_social_backend.common.response;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 
 import com.example.history_social_backend.core.exception.ErrorCode;
@@ -20,7 +20,7 @@ public class ApiResponse<T> {
     String message;
     List<String> errors;
     T data;
-    LocalDateTime timestamp;
+    Instant timestamp;
 
     // SUCCESS
 
@@ -30,7 +30,7 @@ public class ApiResponse<T> {
                 .code(0)
                 .message("Success")
                 .data(data)
-                .timestamp(LocalDateTime.now())
+                .timestamp(Instant.now())
                 .build();
     }
 
@@ -40,7 +40,7 @@ public class ApiResponse<T> {
                 .code(0)
                 .message(message)
                 .data(data)
-                .timestamp(LocalDateTime.now())
+                .timestamp(Instant.now())
                 .build();
     }
 
@@ -51,7 +51,7 @@ public class ApiResponse<T> {
                 .code(0)
                 .message(message)
                 .data(null)
-                .timestamp(LocalDateTime.now())
+                .timestamp(Instant.now())
                 .build();
     }
 
@@ -67,7 +67,7 @@ public class ApiResponse<T> {
                 .success(false)
                 .code(errorCode.getCode())
                 .message(errorCode.getMessage())
-                .timestamp(LocalDateTime.now())
+                .timestamp(Instant.now())
                 .build();
     }
 
@@ -76,7 +76,7 @@ public class ApiResponse<T> {
                 .success(false)
                 .code(errorCode.getCode())
                 .message(customMessage)
-                .timestamp(LocalDateTime.now())
+                .timestamp(Instant.now())
                 .build();
     }
 
@@ -86,7 +86,7 @@ public class ApiResponse<T> {
                 .code(errorCode.getCode())
                 .message(errorCode.getMessage())
                 .errors(errors)
-                .timestamp(LocalDateTime.now())
+                .timestamp(Instant.now())
                 .build();
     }
 
@@ -96,7 +96,7 @@ public class ApiResponse<T> {
                 .code(errorCode.getCode())
                 .message(message)
                 .errors(errors)
-                .timestamp(LocalDateTime.now())
+                .timestamp(Instant.now())
                 .build();
     }
 }

@@ -14,7 +14,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 import java.time.Duration;
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -54,7 +54,7 @@ public class AuthController {
                 .data(AuthenticationResponse.builder()
                         .authenticated(true)
                         .build())
-                .timestamp(LocalDateTime.now())
+                .timestamp(Instant.now())
                 .build();
     }
 
@@ -97,7 +97,7 @@ public class AuthController {
                 .success(true)
                 .code(HttpStatus.OK.value())
                 .message("Logout successful")
-                .timestamp(LocalDateTime.now())
+                .timestamp(Instant.now())
                 .build();
     }
 
@@ -164,7 +164,7 @@ public class AuthController {
                         AuthenticationResponse.builder()
                                 .authenticated(true)
                                 .build())
-                .timestamp(LocalDateTime.now())
+                .timestamp(Instant.now())
                 .build();
     }
 }

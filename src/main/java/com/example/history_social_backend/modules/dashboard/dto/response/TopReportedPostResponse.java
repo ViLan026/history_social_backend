@@ -2,7 +2,7 @@ package com.example.history_social_backend.modules.dashboard.dto.response;
 
 import lombok.*;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.UUID;
 
 @Getter
@@ -18,5 +18,5 @@ public class TopReportedPostResponse {
     private String status;
     private long reportCount;
     // private Double qualityScore;
-    private LocalDateTime createdAt;
+    private Instant createdAt;
 }

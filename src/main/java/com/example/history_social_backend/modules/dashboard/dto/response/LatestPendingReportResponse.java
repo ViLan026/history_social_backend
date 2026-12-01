@@ -3,7 +3,6 @@ package com.example.history_social_backend.modules.dashboard.dto.response;
 import lombok.*;
 
 import java.time.Instant;
-import java.time.LocalDateTime;
 import java.util.UUID;
 
 @Getter
@@ -19,5 +18,5 @@ public class LatestPendingReportResponse {
     private String reasonType;
     private String reasonText;
     private UUID reporterId;
-    private LocalDateTime createdAt;
+    private Instant createdAt;
 }

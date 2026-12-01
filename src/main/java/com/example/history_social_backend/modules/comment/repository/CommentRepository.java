@@ -10,6 +10,7 @@ import org.springframework.data.repository.query.Param;
 
 import java.util.Optional;
 import java.util.UUID;
+import java.time.Instant;
 
 public interface CommentRepository extends JpaRepository<Comment, UUID> {
 
@@ -50,6 +51,6 @@ public interface CommentRepository extends JpaRepository<Comment, UUID> {
         UUID getPostId();
         UUID getAuthorId();
         String getContent();
-        java.time.LocalDateTime getDeletedAt();
+        Instant getDeletedAt();
     }
 }

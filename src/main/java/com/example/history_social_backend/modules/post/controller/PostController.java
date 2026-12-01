@@ -8,6 +8,7 @@ import com.example.history_social_backend.modules.post.dto.request.PostUpdateReq
 import com.example.history_social_backend.modules.post.dto.request.UpdateMyPostStatusRequest;
 import com.example.history_social_backend.modules.post.dto.response.FeedPostResponse;
 import com.example.history_social_backend.modules.post.dto.response.PostResponse;
+import com.example.history_social_backend.modules.post.dto.response.PostVersionResponse;
 import com.example.history_social_backend.modules.post.dto.response.UpdatePostStatusResponse;
 import com.example.history_social_backend.modules.post.service.PostQueryService;
 import com.example.history_social_backend.modules.post.service.PostService;
@@ -129,5 +130,14 @@ public class PostController {
         return ApiResponse.success(response);
     }
 
+    @GetMapping("/{id}/versions")
+    public ApiResponse<List<PostVersionResponse>> getPostVersions(@PathVariable UUID id) {
+        return ApiResponse.success(postService.getPostVersions(id, SecurityUtils.getCurrentUserId()));
+    }
+
+    @PostMapping("/{id}/versions/{versionNumber}/restore")
+    public ApiResponse<PostResponse> restorePostVersion(@PathVariable UUID id, @PathVariable Integer versionNumber) {
+        return ApiResponse.success(postService.restorePostVersion(id, versionNumber, SecurityUtils.getCurrentUserId()));
+    }
 
 }

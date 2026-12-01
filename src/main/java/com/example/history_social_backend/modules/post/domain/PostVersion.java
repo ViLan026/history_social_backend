@@ -8,6 +8,7 @@ import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
 import com.example.history_social_backend.common.utils.UuidV7;
+import com.fasterxml.jackson.databind.JsonNode;
 
 import jakarta.persistence.*;
 import lombok.*;
@@ -45,23 +46,21 @@ public class PostVersion {
 
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "media_snapshot", nullable = false, columnDefinition = "jsonb")
-    String mediaSnapshot;
+    JsonNode mediaSnapshot;
 
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "sources_snapshot", nullable = false, columnDefinition = "jsonb")
-    String sourcesSnapshot;
+    JsonNode sourcesSnapshot;
 
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "tags_snapshot", nullable = false, columnDefinition = "jsonb")
-    String tagsSnapshot;
+    JsonNode tagsSnapshot;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     Instant createdAt;
 
     @PrePersist
     void prePersist() {
-        if (createdAt == null) {
-            createdAt = Instant.now();
-        }
+        if (createdAt == null) createdAt = Instant.now();
     }
 }

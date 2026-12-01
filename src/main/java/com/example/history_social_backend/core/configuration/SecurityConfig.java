@@ -34,7 +34,7 @@ import org.springframework.web.cors.CorsConfigurationSource;
 @EnableWebSecurity
 @EnableMethodSecurity // cho phép dùng annotation như @PreAuthorize, @PostAuthorize
 public class SecurityConfig {
-    // danh sách các endpoint công khai, không cần login
+
     private final String[] PUBLIC_ENDPOINTS = {
             ApiPaths.AUTH + "/**",
             ApiPaths.ONTHISDAY + "/**",
@@ -130,7 +130,7 @@ public class SecurityConfig {
 
     private BearerTokenResolver cookieBearerTokenResolver() {
         return request -> {
-            // 1. Ưu tiên lấy token từ Cookie
+            // lấy token từ Cookie
             if (request.getCookies() != null) {
                 for (Cookie cookie : request.getCookies()) {
                     if ("access_token".equals(cookie.getName())) {
@@ -139,7 +139,7 @@ public class SecurityConfig {
                 }
             }
 
-            // 2. (Tuỳ chọn) Dự phòng lấy từ Header nếu bạn vẫn muốn test kiểu cũ
+            // Dự phòng lấy từ Header
             String header = request.getHeader("Authorization");
             if (StringUtils.hasText(header) && header.startsWith("Bearer ")) {
                 return header.substring(7);

@@ -125,7 +125,6 @@ CREATE TABLE posts (
                 'DRAFT',
                 'PUBLISHED',
                 'HIDDEN',
-                'FLAGGED',
                 'REJECTED'
             )
         ),
@@ -415,6 +414,29 @@ CREATE TABLE on_this_day (
 
 
 
+CREATE TABLE post_versions (
+    id UUID PRIMARY KEY,
+    post_id UUID NOT NULL,
+    version_number INTEGER NOT NULL,
+    editor_id UUID,
+    title VARCHAR(500) NOT NULL,
+    content TEXT NOT NULL,
+    media_snapshot JSONB NOT NULL DEFAULT '[]'::jsonb,
+    sources_snapshot JSONB NOT NULL DEFAULT '[]'::jsonb,
+    tags_snapshot JSONB NOT NULL DEFAULT '[]'::jsonb,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+
+    CONSTRAINT uq_post_versions_post_version UNIQUE (post_id, version_number),
+    CONSTRAINT chk_post_versions_version_number CHECK (version_number > 0),
+    CONSTRAINT fk_post_versions_post FOREIGN KEY (post_id) REFERENCES posts(id) ON DELETE CASCADE,
+    CONSTRAINT fk_post_versions_editor FOREIGN KEY (editor_id) REFERENCES users(id) ON DELETE SET NULL
+);
+
+CREATE INDEX idx_post_versions_post_created ON post_versions (post_id, created_at DESC);
+
+
+
+
 CREATE INDEX idx_user_roles_role_id ON user_roles(role_id);
 
 CREATE INDEX idx_role_permissions_permission_id ON role_permissions(permission_id);
@@ -427,7 +449,9 @@ CREATE INDEX idx_post_media_post_order ON post_media (post_id, display_order);
 
 CREATE INDEX idx_post_sources_post ON post_sources (post_id);
 
-CREATE INDEX idx_comments_post_created ON comments (post_id, created_at DESC);
+CREATE INDEX idx_comments_visible_post_created
+    ON comments (post_id, created_at DESC)
+    WHERE deleted_at IS NULL AND is_visible = TRUE;
 
 CREATE INDEX idx_comments_parent ON comments (parent_id);
 

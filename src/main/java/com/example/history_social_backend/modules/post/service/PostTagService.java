@@ -40,7 +40,6 @@ public class PostTagService {
                 .filter(name -> !tagMap.containsKey(name))
                 .map(name -> Tag.builder()
                         .name(name)
-                        .usageCount(0)
                         .build())
                 .toList();
 
@@ -51,16 +50,5 @@ public class PostTagService {
         }
 
         return new HashSet<>(tagMap.values());
-    }
-
-    @Transactional
-    public void increaseUsageCount(Set<Tag> tags) {
-        tags.forEach(tag -> tag.setUsageCount(tag.getUsageCount() + 1));
-        // Hibernate auto dirty checking → không cần save()
-    }
-
-    @Transactional
-    public void decreaseUsageCount(Set<Tag> tags) {
-        tags.forEach(tag -> tag.setUsageCount(tag.getUsageCount() - 1));
     }
 }

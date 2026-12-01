@@ -147,9 +147,6 @@ public class PostService {
             savedPost.getPostTags().add(pt);
         }
 
-        // 7. Update usageCount
-        tagService.increaseUsageCount(tags);
-
         return savedPost;
     }
 
@@ -202,13 +199,20 @@ public class PostService {
             UUID currentUserId,
             PostUpdateRequest request,
             List<UploadResult> newUploads) {
-        Post post = postRepository.findByIdWithDetails(postId)
+
+        Post post = postRepository.lockActiveById(postId)
                 .orElseThrow(() -> new AppException(ErrorCode.POST_NOT_FOUND));
 
-        // Kiểm tra quyền sở hữu
+        post = postRepository.findDetailsById(postId)
+                .orElseThrow(() -> new AppException(ErrorCode.POST_NOT_FOUND));
+
         if (!post.getAuthorId().equals(currentUserId)) {
             throw new AppException(ErrorCode.POST_FORBIDDEN);
         }
+
+        if (post.getStatus() == PostStatus.REJECTED) {
+            throw new AppException(ErrorCode.POST_CANNOT_BE_EDITED);
+        }   
 
         // Chuẩn bị danh sách file cũ cần xóa
         Map<String, String> filesToDelete = new HashMap<>();
@@ -258,15 +262,8 @@ public class PostService {
         // Update Tag
         if (request.getTagNames() != null) {
 
-            // Lấy tag cũ trước khi xóa
-            Set<Tag> oldTags = post.getPostTags().stream()
-                    .map(PostTag::getTag)
-                    .collect(Collectors.toSet());
-
             post.getPostTags().clear();
             postRepository.flush();
-
-            tagService.decreaseUsageCount(oldTags);
 
             Set<Tag> tags = tagService.resolveOrCreateTags(request.getTagNames());
 
@@ -274,8 +271,6 @@ public class PostService {
                 PostTag pt = PostTag.of(post, tag);
                 post.getPostTags().add(pt);
             }
-
-            tagService.increaseUsageCount(tags);
         }
 
         // Update Sources
@@ -293,8 +288,6 @@ public class PostService {
         return new PostUpdateResult(response, filesToDelete);
     }
 
-    // DELETE
-
     @Transactional
     public void deletePost(UUID postId, UUID currentUserId) {
         Post post = postRepository.lockActiveById(postId)
@@ -307,9 +300,7 @@ public class PostService {
         post.setDeletedAt(java.time.Instant.now());
         postRepository.save(post);
 
-        // eventPublisher.publishEvent(new PostDeletedEvent(this, postId,
-        // currentUserId));
-        log.info("Post deleted: postId={}, by={}", postId, currentUserId);
+        // log.info("Post deleted: postId={}, by={}", postId, currentUserId);
     }
 
     @Transactional

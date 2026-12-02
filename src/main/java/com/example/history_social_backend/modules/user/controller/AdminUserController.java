@@ -44,13 +44,13 @@ public class AdminUserController {
 
 
     @PatchMapping("/{id}/lock")
-    public ApiResponse<UserResponse> lockUser(@PathVariable UUID id) {
-        return ApiResponse.success("User locked", userService.lockUser(id));
+    public ApiResponse<UserResponse> lockUser(@PathVariable UUID id, @RequestParam String reason) {
+        return ApiResponse.success("User locked", userService.lockUser(id, reason));
     }
 
     @PatchMapping("/{id}/unlock")
-    public ApiResponse<UserResponse> unlockUser(@PathVariable UUID id) {
-        return ApiResponse.success("User unlocked", userService.unlockUser(id));
+    public ApiResponse<UserResponse> unlockUser(@PathVariable UUID id, @RequestParam String reason) {
+        return ApiResponse.success("User unlocked", userService.unlockUser(id, reason));
     }
 
     @PostMapping

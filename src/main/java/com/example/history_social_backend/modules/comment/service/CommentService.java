@@ -5,10 +5,13 @@ import com.example.history_social_backend.core.exception.AppException;
 import com.example.history_social_backend.core.exception.ErrorCode;
 import com.example.history_social_backend.core.security.SecurityUtils;
 import com.example.history_social_backend.modules.comment.domain.Comment;
+import com.example.history_social_backend.modules.comment.domain.CommentStatus;
 import com.example.history_social_backend.modules.comment.dto.CommentRequest;
 import com.example.history_social_backend.modules.comment.dto.CommentResponse;
 import com.example.history_social_backend.modules.comment.mapper.CommentMapper;
 import com.example.history_social_backend.modules.comment.repository.CommentRepository;
+import com.example.history_social_backend.modules.moderation.domain.ModerationTargetType;
+import com.example.history_social_backend.modules.moderation.service.ModerationService;
 import com.example.history_social_backend.modules.post.dto.response.FeedPostResponse;
 import com.example.history_social_backend.modules.post.service.PostQueryService;
 import com.example.history_social_backend.modules.report.dto.response.TargetPreviewResponse;
@@ -43,6 +46,7 @@ public class CommentService {
     private final UserQueryService userQueryService;
     private final CommentMapper commentMapper;
     private final ApplicationEventPublisher applicationEventPublisher;
+    private final ModerationService moderationService;
 
     @Transactional
     public CommentResponse createComment(CommentRequest request) {
@@ -56,8 +60,9 @@ public class CommentService {
         if (request.getParentId() != null) {
             parentComment = commentRepository.findById(request.getParentId())
                     .orElseThrow(() -> new AppException(ErrorCode.COMMENT_NOT_FOUND));
+
             if (parentComment.getDeletedAt() != null
-                    || !Boolean.TRUE.equals(parentComment.getIsVisible())
+                    || parentComment.getStatus() != CommentStatus.VISIBLE
                     || !postId.equals(parentComment.getPostId())) {
                 throw new AppException(ErrorCode.COMMENT_NOT_FOUND);
             }
@@ -308,20 +313,28 @@ public class CommentService {
     }
 
     @Transactional
-    public void hideCommentByAdmin(UUID commentId) {
-        Comment comment = commentRepository.findById(commentId)
+    public void hideCommentByAdmin(UUID commentId, String reason) {
+        Comment comment = commentRepository.lockActiveById(commentId)
                 .orElseThrow(() -> new AppException(ErrorCode.COMMENT_NOT_FOUND));
-        if (commentRepository.hideVisible(commentId) == 1) {
-            postQueryService.decreaseCommentCount(comment.getPostId());
-        }
+        if (comment.getStatus() == CommentStatus.HIDDEN)
+            throw new AppException(ErrorCode.INVALID_MODERATION_STATUS_CHANGE);
+        moderationService.recordStatusChange(ModerationTargetType.COMMENT, commentId, comment.getStatus().name(),
+                CommentStatus.HIDDEN.name(), reason);
+        comment.setStatus(CommentStatus.HIDDEN);
+        commentRepository.save(comment);
+        postQueryService.decreaseCommentCount(comment.getPostId());
     }
 
     @Transactional
-    public void showCommentByAdmin(UUID commentId) {
-        Comment comment = commentRepository.findById(commentId)
+    public void showCommentByAdmin(UUID commentId, String reason) {
+        Comment comment = commentRepository.lockActiveById(commentId)
                 .orElseThrow(() -> new AppException(ErrorCode.COMMENT_NOT_FOUND));
-        if (commentRepository.showHidden(commentId) == 1) {
-            postQueryService.increaseCommentCount(comment.getPostId());
-        }
+        if (comment.getStatus() == CommentStatus.VISIBLE)
+            throw new AppException(ErrorCode.INVALID_MODERATION_STATUS_CHANGE);
+        moderationService.recordStatusChange(ModerationTargetType.COMMENT, commentId, comment.getStatus().name(),
+                CommentStatus.VISIBLE.name(), reason);
+        comment.setStatus(CommentStatus.VISIBLE);
+        commentRepository.save(comment);
+        postQueryService.increaseCommentCount(comment.getPostId());
     }
 }

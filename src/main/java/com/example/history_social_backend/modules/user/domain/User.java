@@ -42,7 +42,7 @@ public class User extends BaseEntity {
     Set<Role> roles = new HashSet<>();
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "status", nullable = false, length = 20)
+    @Column(name = "status", nullable = false, length = 30)
     @Builder.Default
     AccountStatus status = AccountStatus.ACTIVE;
 

@@ -15,11 +15,14 @@ import com.example.history_social_backend.modules.user.dto.response.UserSummaryR
 import com.example.history_social_backend.modules.user.mapper.UserMapper;
 import com.example.history_social_backend.modules.user.repository.ProfileRepository;
 import com.example.history_social_backend.modules.user.repository.UserRepository;
-import com.example.history_social_backend.modules.auth.domain.RefreshToken;
-import com.example.history_social_backend.modules.auth.repository.RefreshTokenRepository;
+import com.example.history_social_backend.modules.auth.service.AuthenticationService;
+import com.example.history_social_backend.modules.moderation.domain.ModerationTargetType;
+import com.example.history_social_backend.modules.moderation.service.ModerationService;
+
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -46,7 +49,11 @@ public class UserService {
     private final UserMapper userMapper;
     private final PasswordEncoder passwordEncoder;
     private final UserQueryService userQueryService;
-    private final RefreshTokenRepository refreshTokenRepository;
+    private final ModerationService moderationService;
+    private final ApplicationEventPublisher eventPublisher;
+    private final AuthenticationService authenticationService;
+
+    public record UserSuspendedEvent(UUID userId) {}
 
     @Transactional(readOnly = true)
     public Page<UserSummaryResponse> getAllUsers(int page, int size, String keyword) {
@@ -165,19 +172,46 @@ public class UserService {
     }
 
     @Transactional
-    public UserResponse lockUser(UUID id) {
-        User user = userRepository.findActiveById(id)
+    public UserResponse lockUser(UUID userId, String reason) {
+        User user = userRepository.lockActiveById(userId)
                 .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
-        user.setStatus(AccountStatus.INACTIVE);
-        return userMapper.toResponse(userRepository.save(user));
+
+        if (user.getStatus() != AccountStatus.ACTIVE) {
+            throw new AppException(ErrorCode.INVALID_MODERATION_STATUS_CHANGE);
+        }
+
+        moderationService.recordStatusChange(
+                ModerationTargetType.USER,
+                userId,
+                user.getStatus().name(),
+                AccountStatus.SUSPENDED.name(),
+                reason);
+
+        user.setStatus(AccountStatus.SUSPENDED);
+        eventPublisher.publishEvent(new UserSuspendedEvent(userId));
+
+        return userMapper.toUserResponse(user);
     }
 
     @Transactional
-    public UserResponse unlockUser(UUID id) {
-        User user = userRepository.findActiveById(id)
+    public UserResponse unlockUser(UUID userId, String reason) {
+        User user = userRepository.lockActiveById(userId)
                 .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
+
+        if (user.getStatus() != AccountStatus.SUSPENDED) {
+            throw new AppException(ErrorCode.INVALID_MODERATION_STATUS_CHANGE);
+        }
+
+        moderationService.recordStatusChange(
+                ModerationTargetType.USER,
+                userId,
+                user.getStatus().name(),
+                AccountStatus.ACTIVE.name(),
+                reason);
+
         user.setStatus(AccountStatus.ACTIVE);
-        return userMapper.toResponse(userRepository.save(user));
+
+        return userMapper.toUserResponse(user);
     }
 
     @Transactional
@@ -193,12 +227,7 @@ public class UserService {
         user.setDeletedAt(Instant.now());
         userRepository.save(user);
 
-        Set<RefreshToken> tokens = Set.copyOf(
-                refreshTokenRepository.findByUserIdAndRevokedFalse(userId));
-        for (RefreshToken token : tokens) {
-            token.setRevoked(true);
-        }
-        refreshTokenRepository.saveAll(tokens);
+        authenticationService.revokeAllRefreshTokens(userId);
     }
 
 }

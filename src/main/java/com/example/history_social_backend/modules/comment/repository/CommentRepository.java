@@ -1,9 +1,13 @@
 package com.example.history_social_backend.modules.comment.repository;
 
 import com.example.history_social_backend.modules.comment.domain.Comment;
+
+import jakarta.persistence.LockModeType;
+
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.repository.query.Param;
@@ -13,6 +17,10 @@ import java.util.UUID;
 import java.time.Instant;
 
 public interface CommentRepository extends JpaRepository<Comment, UUID> {
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT c FROM Comment c WHERE c.id = :id AND c.deletedAt IS NULL")
+    Optional<Comment> lockActiveById(@Param("id") UUID id);
 
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query(value = "UPDATE comments SET deleted_at = CURRENT_TIMESTAMP WHERE id = :id AND deleted_at IS NULL AND is_visible = TRUE", nativeQuery = true)
@@ -48,10 +56,15 @@ public interface CommentRepository extends JpaRepository<Comment, UUID> {
 
     interface CommentProjection {
         UUID getId();
+
         UUID getPostId();
+
         UUID getAuthorId();
+
         String getContent();
+
         Instant getDeletedAt();
+
         Boolean getIsVisible();
     }
 

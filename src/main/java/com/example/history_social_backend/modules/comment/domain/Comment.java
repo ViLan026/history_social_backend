@@ -43,12 +43,10 @@ public class Comment extends BaseEntity {
     @Column(name = "deleted_at")
     Instant deletedAt;
 
-    @Column(name = "is_visible", nullable = false)
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 30)
     @Builder.Default
-    Boolean isVisible = true;
-
-    @Column(name = "hidden_reason", columnDefinition = "TEXT")
-    String hiddenReason;
+    CommentStatus status = CommentStatus.VISIBLE;
 
     public void validateContent() {
         if (content == null || content.replaceAll("[\\p{P}\\s]", "").isEmpty()) {

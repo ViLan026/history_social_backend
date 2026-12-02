@@ -2,13 +2,13 @@ package com.example.history_social_backend.modules.post.service;
 
 import com.example.history_social_backend.core.exception.AppException;
 import com.example.history_social_backend.core.exception.ErrorCode;
-import com.example.history_social_backend.core.security.SecurityUtils;
-import com.example.history_social_backend.modules.moderation.domain.ContentModerationHistory;
+
 import com.example.history_social_backend.modules.moderation.domain.ModerationTargetType;
-import com.example.history_social_backend.modules.moderation.repository.ContentModerationHistoryRepository;
 import com.example.history_social_backend.modules.moderation.service.ModerationService;
+
 import com.example.history_social_backend.modules.post.domain.Post;
 import com.example.history_social_backend.modules.post.domain.PostStatus;
+
 import com.example.history_social_backend.modules.post.dto.response.AdminPostDetailResponse;
 import com.example.history_social_backend.modules.post.dto.response.AdminPostResponse;
 import com.example.history_social_backend.modules.post.repository.PostRepository;
@@ -72,9 +72,11 @@ public class AdminPostService {
 
         Post post = postRepository.lockActiveById(postId).orElseThrow(() -> new AppException(ErrorCode.POST_NOT_FOUND));
         PostStatus oldStatus = post.getStatus();
+
         validateStatusTransition(oldStatus, status);
 
-        moderationService.recordStatusChange(ModerationTargetType.POST, postId, oldStatus.name(), status.name(), reason);
+        moderationService.recordStatusChange(ModerationTargetType.POST, postId, oldStatus.name(), status.name(),
+                reason);
         post.setStatus(status);
         postRepository.save(post);
 
@@ -82,15 +84,14 @@ public class AdminPostService {
     }
 
     private void validateStatusTransition(PostStatus oldStatus, PostStatus newStatus) {
-        boolean allowed = switch (oldStatus) {
-            case DRAFT -> newStatus == PostStatus.PUBLISHED || newStatus == PostStatus.REJECTED;
-            case PUBLISHED -> newStatus == PostStatus.REJECTED;
-            case HIDDEN -> newStatus == PostStatus.PUBLISHED || newStatus == PostStatus.REJECTED;
-            case REJECTED -> newStatus == PostStatus.PUBLISHED;
-        };
-        if (!allowed)
-            throw new AppException(ErrorCode.INVALID_POST_STATUS_TRANSITION);
-    }
+    boolean allowed = switch (oldStatus) {
+        case DRAFT -> newStatus == PostStatus.PUBLISHED || newStatus == PostStatus.REJECTED;
+        case PUBLISHED -> newStatus == PostStatus.HIDDEN || newStatus == PostStatus.REJECTED;
+        case HIDDEN -> newStatus == PostStatus.PUBLISHED || newStatus == PostStatus.REJECTED;
+        case REJECTED -> newStatus == PostStatus.PUBLISHED;
+    };
+    if (!allowed) throw new AppException(ErrorCode.INVALID_POST_STATUS_TRANSITION);
+}
 
     private AdminPostResponse toAdminPostResponse(Post post) {
 
@@ -126,9 +127,9 @@ public class AdminPostService {
     }
 
     private void validateAdminStatus(PostStatus status) {
-        if (status != PostStatus.PUBLISHED && status != PostStatus.REJECTED) {
-            throw new AppException(ErrorCode.INVALID_POST_STATUS);
-        }
+    if (status != PostStatus.PUBLISHED && status != PostStatus.HIDDEN && status != PostStatus.REJECTED) {
+        throw new AppException(ErrorCode.INVALID_POST_STATUS);
     }
+}
 
 }

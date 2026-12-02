@@ -31,14 +31,14 @@ public class AdminDashboardService {
                 // Users
                 .totalUsers(dashboardQueryRepository.countAllUsers())
                 .activeUsers(dashboardQueryRepository.countUsersByStatus(AccountStatus.ACTIVE))
-                .inactiveUsers(dashboardQueryRepository.countUsersByStatus(AccountStatus.INACTIVE))
+                .deactivatedUsers(dashboardQueryRepository.countUsersByStatus(AccountStatus.DEACTIVATED))
+                .suspendedUsers(dashboardQueryRepository.countUsersByStatus(AccountStatus.SUSPENDED))
 
                 // Posts
                 .totalPosts(dashboardQueryRepository.countAllPosts())
                 .publishedPosts(dashboardQueryRepository.countPostsByStatus(PostStatus.PUBLISHED))
                 .draftPosts(dashboardQueryRepository.countPostsByStatus(PostStatus.DRAFT))
                 .hiddenPosts(dashboardQueryRepository.countPostsByStatus(PostStatus.HIDDEN))
-                .flaggedPosts(dashboardQueryRepository.countPostsByStatus(PostStatus.FLAGGED))
                 .rejectedPosts(dashboardQueryRepository.countPostsByStatus(PostStatus.REJECTED))
 
                 // Reports

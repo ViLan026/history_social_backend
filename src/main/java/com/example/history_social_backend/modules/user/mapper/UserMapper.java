@@ -22,6 +22,8 @@ public interface UserMapper {
     @Mapping(target = "userId", source = "profile.user.id")
     ProfileResponse toProfileResponse(Profile profile);
 
+    UserResponse toUserResponse(User user);
+
     @Mapping(target = "userId", ignore = true)
     @Mapping(target = "user", ignore = true)
     @Mapping(target = "createdAt", ignore = true)

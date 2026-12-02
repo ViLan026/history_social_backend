@@ -12,7 +12,8 @@ public class DashboardOverviewResponse {
     // Users
     private long totalUsers;
     private long activeUsers;
-    private long inactiveUsers;
+    private long deactivatedUsers;
+    private long suspendedUsers;
 
     // Posts
     private long totalPosts;

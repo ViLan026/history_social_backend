@@ -4,13 +4,13 @@ CREATE TABLE users (
     email VARCHAR(255) NOT NULL,
     password VARCHAR(255) NOT NULL,
 
-    status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE',
+    status VARCHAR(30) NOT NULL DEFAULT 'ACTIVE',
 
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NULL,
     deleted_at TIMESTAMPTZ NULL,
 
-    CONSTRAINT chk_users_status CHECK (status IN ('ACTIVE', 'INACTIVE', 'LOCKED'))
+    CONSTRAINT chk_users_status CHECK (status IN ('ACTIVE', 'DEACTIVATED', 'SUSPENDED'))
 );
 
 CREATE UNIQUE INDEX uq_users_email_active
@@ -109,7 +109,7 @@ CREATE TABLE posts (
     title VARCHAR(500) NOT NULL,
     content TEXT NOT NULL,
 
-    status VARCHAR(20) NOT NULL DEFAULT 'DRAFT',
+    status VARCHAR(30) NOT NULL DEFAULT 'DRAFT',
 
     reaction_count BIGINT NOT NULL DEFAULT 0,
     comment_count BIGINT NOT NULL DEFAULT 0,
@@ -223,12 +223,13 @@ CREATE TABLE comments (
 
     content VARCHAR(5000) NOT NULL,
 
-    is_visible BOOLEAN NOT NULL DEFAULT TRUE,
-    hidden_reason TEXT,
+    status VARCHAR(30) NOT NULL DEFAULT 'VISIBLE';
 
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NULL,
     deleted_at TIMESTAMPTZ NULL,
+
+    CONSTRAINT chk_comments_status CHECK (status IN ('VISIBLE', 'HIDDEN'));
 
     -- Phục vụ khóa ngoại composite cho parent comment
     CONSTRAINT uq_comments_id_post UNIQUE (id, post_id),
@@ -358,8 +359,6 @@ CREATE TABLE reports (
     target_type VARCHAR(30) NOT NULL,
     target_id UUID NOT NULL,
 
-    report_type VARCHAR(30) NOT NULL DEFAULT 'REPORT',
-
     reason_type VARCHAR(50) NOT NULL,
     reason_text TEXT,
 
@@ -386,15 +385,13 @@ CREATE TABLE reports (
             )
         ),
 
-    CONSTRAINT chk_reports_target_type CHECK (target_type IN ('POST', 'COMMENT')),
-    CONSTRAINT chk_reports_report_type CHECK (report_type IN ('REPORT', 'APPEAL')),
+    CONSTRAINT chk_reports_target_type CHECK (target_type IN ('USER', 'POST', 'COMMENT')),
+
     CONSTRAINT chk_reports_status CHECK ( status IN ('PENDING', 'RESOLVED', 'DISMISSED')),
 
     CONSTRAINT fk_reports_reporter FOREIGN KEY (reporter_id) REFERENCES users(id) ON DELETE RESTRICT, 
     CONSTRAINT fk_reports_reviewer FOREIGN KEY (reviewed_by) REFERENCES users(id) ON DELETE SET NULL
 );
-
-
 
 
 
@@ -435,24 +432,51 @@ CREATE INDEX idx_post_versions_post_created ON post_versions (post_id, created_a
 
 
 
-CREATE TABLE content_moderation_history (
+
+CREATE TABLE moderation_history (
     id UUID PRIMARY KEY,
+
     target_type VARCHAR(20) NOT NULL,
     target_id UUID NOT NULL,
+
     old_status VARCHAR(30) NOT NULL,
     new_status VARCHAR(30) NOT NULL,
+
     changed_by UUID NOT NULL,
     reason TEXT NOT NULL,
+
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NULL,
-    CONSTRAINT chk_moderation_target_type CHECK (target_type IN ('POST', 'COMMENT')),
+
+    CONSTRAINT chk_moderation_status_values
+        CHECK (
+            (
+                target_type = 'USER'
+                AND old_status IN ('ACTIVE', 'DEACTIVATED', 'SUSPENDED')
+                AND new_status IN ('ACTIVE', 'DEACTIVATED', 'SUSPENDED')
+            )
+            OR
+            (
+                target_type = 'POST'
+                AND old_status IN ('DRAFT', 'PUBLISHED', 'HIDDEN', 'REJECTED')
+                AND new_status IN ('DRAFT', 'PUBLISHED', 'HIDDEN', 'REJECTED')
+            )
+            OR
+            (
+                target_type = 'COMMENT'
+                AND old_status IN ('VISIBLE', 'HIDDEN')
+                AND new_status IN ('VISIBLE', 'HIDDEN')
+            )
+        ),
+
+    CONSTRAINT chk_moderation_target_type CHECK (target_type IN ('USER', 'POST', 'COMMENT')),
+    CONSTRAINT chk_moderation_status_change CHECK (old_status <> new_status),
     CONSTRAINT chk_moderation_reason CHECK (LENGTH(TRIM(reason)) > 0),
     CONSTRAINT fk_moderation_changed_by FOREIGN KEY (changed_by) REFERENCES users(id) ON DELETE RESTRICT
 );
 
-CREATE INDEX idx_moderation_history_target ON content_moderation_history (target_type, target_id, created_at DESC);
-CREATE INDEX idx_moderation_history_changed_by ON content_moderation_history (changed_by, created_at DESC);
-
+CREATE INDEX idx_moderation_history_target ON moderation_history (target_type, target_id, created_at DESC);
+CREATE INDEX idx_moderation_history_changed_by ON moderation_history (changed_by, created_at DESC);
 
 
 

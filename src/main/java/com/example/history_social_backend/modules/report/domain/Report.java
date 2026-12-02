@@ -42,11 +42,6 @@ public class Report extends BaseEntity {
     @Column(name = "target_type", nullable = false, length = 30)
     ReportTargetType targetType;
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = "report_type", nullable = false, length = 30)
-    @Builder.Default
-    ReportType reportType = ReportType.REPORT;
-
     @Column(name = "target_id", nullable = false, columnDefinition = "uuid")
     UUID targetId;
 

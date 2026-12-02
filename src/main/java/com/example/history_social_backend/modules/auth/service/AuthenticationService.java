@@ -3,6 +3,8 @@ package com.example.history_social_backend.modules.auth.service;
 import java.text.ParseException;
 import java.time.Instant;
 import java.util.Date;
+import java.util.List;
+import java.util.UUID;
 
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -201,6 +203,13 @@ public class AuthenticationService {
         } catch (AppException | JOSEException | ParseException e) {
             //
         }
+    }
+
+    @Transactional
+    public void revokeAllRefreshTokens(UUID userId) {
+        List<RefreshToken> tokens = refreshTokenRepository.findByUserIdAndRevokedFalse(userId);
+        tokens.forEach(token -> token.setRevoked(true));
+        refreshTokenRepository.saveAll(tokens);
     }
 
 }

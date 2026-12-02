@@ -1,19 +1,23 @@
+
 package com.example.history_social_backend.modules.moderation.domain;
 
 import java.util.UUID;
+
 import com.example.history_social_backend.common.domain.BaseEntity;
 import com.example.history_social_backend.common.utils.UuidV7;
+
 import jakarta.persistence.*;
 import lombok.*;
 
 @Entity
-@Table(name = "content_moderation_history")
+@Table(name = "moderation_history")
 @Getter
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class ContentModerationHistory extends BaseEntity {
+public class ModerationHistory extends BaseEntity {
+
     @Id
     @UuidV7
     @Column(updatable = false, nullable = false, columnDefinition = "uuid")

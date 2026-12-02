@@ -14,6 +14,7 @@ import com.example.history_social_backend.common.constant.ApiPaths;
 import com.example.history_social_backend.common.response.ApiResponse;
 import com.example.history_social_backend.common.response.PageResponse;
 import com.example.history_social_backend.modules.search.dto.response.PostSearchResponse;
+import com.example.history_social_backend.modules.search.dto.response.SearchAllResponse;
 import com.example.history_social_backend.modules.search.dto.response.TagSearchResponse;
 import com.example.history_social_backend.modules.search.dto.response.UserSearchResponse;
 import com.example.history_social_backend.modules.search.service.SearchService;
@@ -52,6 +53,12 @@ public class SearchController {
             @PageableDefault(size = 10) Pageable pageable) {
         Page<TagSearchResponse> results = searchService.searchTags(keyword, pageable);
         return ApiResponse.success(PageResponse.from(results));
+    }
+
+    @GetMapping("/all")
+    public ApiResponse<SearchAllResponse> searchAll(
+            @RequestParam("keyword") @NotBlank @Size(max = 100) String keyword) {
+        return ApiResponse.success(searchService.searchAll(keyword));
     }
 
 }

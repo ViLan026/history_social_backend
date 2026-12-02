@@ -51,13 +51,13 @@ public interface PostSearchRepository extends Repository<Post, UUID> {
               AND u.deleted_at IS NULL
               AND u.status = 'ACTIVE'
               AND (
-                    p.title ILIKE CONCAT('%', :keyword, '%')
-                    OR p.content ILIKE CONCAT('%', :keyword, '%')
+                    p.title ILIKE CONCAT('%', :keyword, '%') ESCAPE '!'
+                    OR p.content ILIKE CONCAT('%', :keyword, '%') ESCAPE '!'
               )
             ORDER BY
                 CASE
                     WHEN LOWER(p.title) = LOWER(:keyword) THEN 0
-                    WHEN LOWER(p.title) LIKE LOWER(CONCAT(:keyword, '%')) THEN 1
+                    WHEN LOWER(p.title) LIKE LOWER(CONCAT(:keyword, '%'))  ESCAPE '!'  THEN 1 
                     ELSE 2
                 END,
                 p.created_at DESC,
@@ -72,8 +72,8 @@ public interface PostSearchRepository extends Repository<Post, UUID> {
               AND u.deleted_at IS NULL
               AND u.status = 'ACTIVE'
               AND (
-                    p.title ILIKE CONCAT('%', :keyword, '%')
-                    OR p.content ILIKE CONCAT('%', :keyword, '%')
+                    p.title ILIKE CONCAT('%', :keyword, '%')  ESCAPE '!'
+                    OR p.content ILIKE CONCAT('%', :keyword, '%')  ESCAPE '!'
               )
             """,
         nativeQuery = true

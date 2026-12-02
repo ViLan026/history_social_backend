@@ -27,7 +27,7 @@ public interface TagSearchRepository extends Repository<Tag, UUID> {
         INNER JOIN post_tags pt ON pt.tag_id = t.id
         INNER JOIN posts p ON p.id = pt.post_id
         INNER JOIN users u ON u.id = p.author_id
-        WHERE t.name ILIKE CONCAT('%', :keyword, '%')
+        WHERE t.name ILIKE CONCAT('%', :keyword, '%')  ESCAPE '!'
           AND p.deleted_at IS NULL
           AND p.status = 'PUBLISHED'
           AND u.deleted_at IS NULL
@@ -35,8 +35,8 @@ public interface TagSearchRepository extends Repository<Tag, UUID> {
         GROUP BY t.id, t.name
         ORDER BY
             CASE
-                WHEN t.name ILIKE :keyword THEN 0
-                WHEN t.name ILIKE CONCAT(:keyword, '%') THEN 1
+                WHEN t.name ILIKE :keyword   ESCAPE '!' THEN 0
+                WHEN t.name ILIKE CONCAT(:keyword, '%')   ESCAPE '!' THEN 1
                 ELSE 2
             END,
             COUNT(DISTINCT p.id) DESC,
@@ -45,7 +45,7 @@ public interface TagSearchRepository extends Repository<Tag, UUID> {
         countQuery = """
         SELECT COUNT(*)
         FROM tags t
-        WHERE t.name ILIKE CONCAT('%', :keyword, '%')
+        WHERE t.name ILIKE CONCAT('%', :keyword, '%')  ESCAPE '!'
           AND EXISTS (
               SELECT 1
               FROM post_tags pt

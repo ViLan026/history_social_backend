@@ -12,6 +12,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import jakarta.validation.ConstraintViolationException;
 
 import java.time.Instant;
 import java.util.*;
@@ -164,6 +165,22 @@ public class GlobalExceptionHandler {
         return ResponseEntity
                 .badRequest()
                 .body(buildErrorResponse(ErrorCode.INVALID_REQUEST, List.of("Invalid request body")));
+    }
+
+    @ExceptionHandler(ConstraintViolationException.class)
+    public ResponseEntity<ApiResponse<Void>> handleConstraintViolation(
+            ConstraintViolationException exception,
+            HttpServletRequest request) {
+
+        List<String> errors = exception.getConstraintViolations()
+                .stream()
+                .map(ConstraintViolation::getMessage)
+                .toList();
+
+        log.warn("Constraint violation at [{}]: {}", request.getRequestURI(), errors);
+
+        return ResponseEntity.badRequest()
+                .body(buildErrorResponse(ErrorCode.INVALID_REQUEST, errors));
     }
 
     // Các lỗi chưa định nghĩa trong AppException sẽ được xử lý ở đây

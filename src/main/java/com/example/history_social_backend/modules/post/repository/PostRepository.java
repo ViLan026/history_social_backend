@@ -15,6 +15,7 @@ import com.example.history_social_backend.modules.post.domain.PostStatus;
 import com.example.history_social_backend.modules.post.domain.PostType;
 
 import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -121,4 +122,28 @@ public interface PostRepository extends JpaRepository<Post, UUID> {
 
     @Query(value = "SELECT EXISTS (SELECT 1 FROM posts WHERE id = :id AND deleted_at IS NULL)", nativeQuery = true)
     boolean existsActiveById(@Param("id") UUID id);
+
+    List<Post> findFeedCandidatesByStatusAndPostTypeAndDeletedAtIsNull(PostStatus status, PostType postType,
+            Pageable pageable);
+
+    List<Post> findFeedCandidatesByAuthorIdInAndStatusAndPostTypeAndDeletedAtIsNull(
+            Collection<UUID> authorIds, PostStatus status, PostType postType, Pageable pageable);
+
+    @Query("""
+            SELECT p
+            FROM Post p
+            WHERE p.status = :status
+              AND p.postType = :postType
+              AND p.deletedAt IS NULL
+            ORDER BY
+                (p.reactionCount
+                    + 4 * p.commentCount
+                    + 6 * p.bookmarkCount) DESC,
+                p.createdAt DESC
+            """)
+    List<Post> findPopularFeedCandidates(
+            @Param("status") PostStatus status,
+            @Param("postType") PostType postType,
+            Pageable pageable);
+
 }

@@ -1,6 +1,7 @@
 
 package com.example.history_social_backend.modules.post.service;
 
+import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -39,6 +40,7 @@ public class PostQueryService {
     private final PostMapper postMapper;
     private final UserQueryService userQueryService;
     private final FeedRankingService feedRankingService;
+    private final FeedCandidateService feedCandidateService;
 
     public boolean existsById(UUID id) {
         return postRepository.existsActiveById(id);
@@ -76,59 +78,70 @@ public class PostQueryService {
 
     @Transactional(readOnly = true)
     public Page<FeedPostResponse> getPublishedPosts(Pageable pageable) {
-        Page<Post> posts = postRepository.findByStatusAndPostTypeAndDeletedAtIsNull(
-                PostStatus.PUBLISHED, PostType.USER, pageable);
-
-        if (posts.isEmpty()) {
-            return posts.map(postMapper::toFeedPostResponse);
-        }
-
-        UUID currentUserId = SecurityUtils.getCurrentUserId();
-        Set<UUID> authorIds = posts.getContent().stream()
-                .map(Post::getAuthorId)
-                .collect(Collectors.toSet());
-
-        Map<UUID, UserReactionResponse> userMap = userQueryService.getUserReactionInfoMap(authorIds);
-
-        List<FeedPostResponse> rankedContent = posts.getContent().stream()
-                .map(post -> {
-                    FeedPostResponse response = postMapper.toFeedPostResponse(post);
-                    response.setAuthor(userMap.get(post.getAuthorId()));
-                    response.setRankingScore(feedRankingService.calculateFeedScore(post, currentUserId));
-                    return response;
-                })
-                .sorted(Comparator.comparingDouble(FeedPostResponse::getRankingScore).reversed())
-                .toList();
-
-        return new PageImpl<>(rankedContent, pageable, posts.getTotalElements());
+        return buildRankedFeed(pageable, SecurityUtils.getCurrentUserId());
     }
 
     @Transactional(readOnly = true)
     public Page<FeedPostResponse> getPublicPublishedPosts(Pageable pageable) {
-        Page<Post> posts = postRepository.findByStatusAndPostTypeAndDeletedAtIsNull(
-                PostStatus.PUBLISHED, PostType.USER, pageable);
+        return buildRankedFeed(pageable, null);
+    }
 
-        if (posts.isEmpty()) {
-            return posts.map(postMapper::toFeedPostResponse);
+    private Page<FeedPostResponse> buildRankedFeed(
+            Pageable pageable,
+            UUID currentUserId) {
+
+        FeedCandidateService.FeedCandidateResult candidateResult = feedCandidateService.findCandidates(currentUserId);
+
+        List<Post> candidates = candidateResult.posts();
+
+        if (candidates.isEmpty()) {
+            return new PageImpl<>(List.of(), pageable, 0);
         }
 
-        Set<UUID> authorIds = posts.getContent().stream()
-                .map(Post::getAuthorId)
+        Set<UUID> followedAuthorIds = candidateResult.followedAuthorIds();
+        Instant now = Instant.now();
+
+        List<RankedPost> rankedPosts = candidates.stream()
+                .map(post -> new RankedPost(post, feedRankingService.calculateFeedScore(post, followedAuthorIds, now)))
+                .sorted(Comparator.comparingDouble(RankedPost::score)
+                        .reversed()
+                        .thenComparing(
+                                ranked -> ranked.post().getCreatedAt(),
+                                Comparator.nullsLast(Comparator.reverseOrder())))
+                .toList();
+
+        long offset = pageable.getOffset();
+
+        if (offset >= rankedPosts.size()) {
+            return new PageImpl<>(List.of(), pageable, rankedPosts.size());
+        }
+
+        int start = (int) offset;
+        int end = (int) Math.min((long) rankedPosts.size(), offset + pageable.getPageSize());
+
+        List<RankedPost> pageItems = rankedPosts.subList(start, end);
+
+        Set<UUID> authorIds = pageItems.stream()
+                .map(item -> item.post().getAuthorId())
                 .collect(Collectors.toSet());
 
         Map<UUID, UserReactionResponse> userMap = userQueryService.getUserReactionInfoMap(authorIds);
 
-        List<FeedPostResponse> rankedContent = posts.getContent().stream()
-                .map(post -> {
-                    FeedPostResponse response = postMapper.toFeedPostResponse(post);
-                    response.setAuthor(userMap.get(post.getAuthorId()));
-                    response.setRankingScore(feedRankingService.calculateFeedScore(post, null));
+        List<FeedPostResponse> responses = pageItems.stream()
+                .map(item -> {
+                    FeedPostResponse response = postMapper.toFeedPostResponse(item.post());
+
+                    response.setAuthor(userMap.get(item.post().getAuthorId()));
+                    response.setRankingScore(item.score());
+
                     return response;
                 })
-                .sorted(Comparator.comparingDouble(FeedPostResponse::getRankingScore).reversed())
                 .toList();
 
-        return new PageImpl<>(rankedContent, pageable, posts.getTotalElements());
+        return new PageImpl<>(responses, pageable, rankedPosts.size());
+    }
+
+    private record RankedPost(Post post, double score) {
     }
 
     @Transactional(readOnly = true)

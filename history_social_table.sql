@@ -110,6 +110,7 @@ CREATE TABLE posts (
     content TEXT NOT NULL,
 
     status VARCHAR(30) NOT NULL DEFAULT 'DRAFT',
+    post_type VARCHAR(30) NOT NULL DEFAULT 'USER',
 
     reaction_count BIGINT NOT NULL DEFAULT 0,
     comment_count BIGINT NOT NULL DEFAULT 0,
@@ -119,15 +120,12 @@ CREATE TABLE posts (
     updated_at TIMESTAMPTZ NULL,
     deleted_at TIMESTAMPTZ NULL,
 
-    CONSTRAINT chk_posts_status
-        CHECK (
-            status IN (
-                'DRAFT',
-                'PUBLISHED',
-                'HIDDEN',
-                'REJECTED'
-            )
-        ),
+    CONSTRAINT chk_posts_status CHECK (
+        status IN ('DRAFT', 'PUBLISHED', 'HIDDEN', 'REJECTED')
+    ),
+    CONSTRAINT chk_posts_type CHECK (
+        post_type IN ('USER', 'ON_THIS_DAY')
+    ),
 
     CONSTRAINT chk_posts_reaction_count CHECK (reaction_count >= 0),
     CONSTRAINT chk_posts_comment_count CHECK (comment_count >= 0),
@@ -229,7 +227,7 @@ CREATE TABLE comments (
     updated_at TIMESTAMPTZ NULL,
     deleted_at TIMESTAMPTZ NULL,
 
-    CONSTRAINT chk_comments_status CHECK (status IN ('VISIBLE', 'HIDDEN'));
+    CONSTRAINT chk_comments_status CHECK (status IN ('VISIBLE', 'HIDDEN')),
 
     -- Phục vụ khóa ngoại composite cho parent comment
     CONSTRAINT uq_comments_id_post UNIQUE (id, post_id),
@@ -396,16 +394,12 @@ CREATE TABLE reports (
 
 CREATE TABLE on_this_day (
     id UUID PRIMARY KEY,
-
-    title VARCHAR(500) NOT NULL,
-    description TEXT NOT NULL,
-
     event_date DATE NOT NULL,
+    discussion_post_id UUID NOT NULL,
 
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    updated_at TIMESTAMPTZ NULL
+    CONSTRAINT uq_on_this_day_discussion_post UNIQUE (discussion_post_id),
+    CONSTRAINT fk_on_this_day_discussion_post FOREIGN KEY (discussion_post_id) REFERENCES posts(id)
 );
-
 
 
 CREATE TABLE post_versions (
@@ -479,24 +473,31 @@ CREATE INDEX idx_moderation_history_changed_by ON moderation_history (changed_by
 
 
 CREATE INDEX idx_user_roles_role_id ON user_roles(role_id);
-
 CREATE INDEX idx_role_permissions_permission_id ON role_permissions(permission_id);
 
+
 CREATE INDEX idx_posts_author_created ON posts (author_id, created_at DESC);
-
 CREATE INDEX idx_posts_status_created ON posts (status, created_at DESC);
-
 CREATE INDEX idx_post_media_post_order ON post_media (post_id, display_order);
-
 CREATE INDEX idx_post_sources_post ON post_sources (post_id);
 
+CREATE INDEX idx_posts_type_status_created ON posts (post_type, status, created_at DESC);
+CREATE INDEX idx_on_this_day_month_day ON on_this_day (
+    (EXTRACT(MONTH FROM event_date)),
+    (EXTRACT(DAY FROM event_date))
+);
+
+
 CREATE INDEX idx_comments_parent ON comments (parent_id);
+CREATE INDEX idx_comments_visible_post_created
+    ON comments (post_id, created_at DESC)
+    WHERE deleted_at IS NULL AND status = 'VISIBLE';
 
 CREATE INDEX idx_reactions_post ON reactions (post_id);
-
 CREATE INDEX idx_bookmarks_user_created ON bookmarks (user_id, created_at DESC);
-
 CREATE INDEX idx_follows_following ON follows (following_id);
+
+
 
 CREATE INDEX idx_notifications_recipient_created ON notifications (recipient_id, created_at DESC);
 
@@ -504,14 +505,9 @@ CREATE INDEX idx_reports_target ON reports (target_type, target_id);
 
 CREATE INDEX idx_reports_status_created ON reports (status, created_at DESC);
 
+
+
 CREATE INDEX idx_refresh_token_user ON refresh_token (user_id);
 
-
-CREATE INDEX idx_comments_visible_post_created
-    ON comments (post_id, created_at DESC)
-    WHERE deleted_at IS NULL AND status = 'VISIBLE';
-
-CREATE INDEX idx_comments_parent
-    ON comments (parent_id);
 
 

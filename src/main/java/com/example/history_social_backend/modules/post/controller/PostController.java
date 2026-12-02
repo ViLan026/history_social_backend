@@ -88,16 +88,6 @@ public class PostController {
         return ApiResponse.success(PageResponse.from(pageData));
     }
 
-    //
-    @GetMapping("/search")
-    public ApiResponse<PageResponse<FeedPostResponse>> searchPosts(
-            @RequestParam String keyword,
-            @PageableDefault(size = 10) Pageable pageable) {
-
-        Page<FeedPostResponse> pageData = postQueryService.searchPosts(keyword, pageable);
-        return ApiResponse.success(PageResponse.from(pageData));
-    }
-
     @PutMapping(value = "/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ApiResponse<PostResponse> updatePost(
             @PathVariable UUID id,

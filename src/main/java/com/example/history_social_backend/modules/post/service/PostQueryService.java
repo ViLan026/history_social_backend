@@ -53,19 +53,6 @@ public class PostQueryService {
                 .orElseThrow(() -> new AppException(ErrorCode.POST_NOT_FOUND));
     }
 
-    // @Transactional
-    // public FeedPostResponse getPostById(UUID id) {
-    // Post post = postRepository.findByIdWithDetails(id)
-    // .orElseThrow(() -> new AppException(ErrorCode.POST_NOT_FOUND));
-
-    // UserReactionResponse authorSummary =
-    // userQueryService.getUserInfo(post.getAuthorId());
-
-    // FeedPostResponse response = postMapper.toFeedPostResponse(post);
-    // response.setAuthor(authorSummary);
-
-    // return response;
-    // }
 
     @Transactional(readOnly = true)
     public FeedPostResponse getPostById(UUID id) {
@@ -150,11 +137,6 @@ public class PostQueryService {
         });
     }
 
-    @Transactional(readOnly = true)
-    public Page<FeedPostResponse> searchPosts(String keyword, Pageable pageable) {
-        return postRepository.searchByKeyword(keyword, pageable)
-                .map(postMapper::toFeedPostResponse);
-    }
 
     @Transactional(readOnly = true)
     public TargetPreviewResponse getPostPreviewForModeration(UUID postId) {

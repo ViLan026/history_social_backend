@@ -4,7 +4,7 @@ spring:
     name: history_social_backend
 
   datasource:
-    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/history_social}
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/history_social_v1}
     username: ${DATABASE_USERNAME:postgres}
     password: ${DATABASE_PASSWORD:}
 

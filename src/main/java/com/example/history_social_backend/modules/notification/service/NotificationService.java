@@ -1,7 +1,7 @@
 package com.example.history_social_backend.modules.notification.service;
 
 import com.example.history_social_backend.core.security.SecurityUtils;
-import com.example.history_social_backend.modules.comment.service.CommentService;
+import com.example.history_social_backend.modules.comment.service.CommentQueryService;
 import com.example.history_social_backend.modules.notification.domain.Notification;
 import com.example.history_social_backend.modules.notification.domain.NotificationType;
 import com.example.history_social_backend.modules.notification.dto.CreateNotificationRequest;
@@ -34,7 +34,7 @@ public class NotificationService {
     NotificationRepository notificationRepository;
     NotificationMapper notificationMapper;
     UserQueryService userQueryService;
-    CommentService commentQueryService;
+    CommentQueryService commentQueryService;
 
     @Transactional
     public NotificationResponse createNotification(CreateNotificationRequest request) {

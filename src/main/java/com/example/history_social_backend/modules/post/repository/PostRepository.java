@@ -66,17 +66,6 @@ public interface PostRepository extends JpaRepository<Post, UUID> {
 
     Page<Post> findByStatus(PostStatus status, Pageable pageable);
 
-    // Tìm kiếm full-text đơn giản trong title và content.
-    @Query("""
-            SELECT p FROM Post p
-            WHERE p.deletedAt IS NULL AND (LOWER(p.title)   LIKE LOWER(CONCAT('%', :keyword, '%'))
-               OR LOWER(p.content) LIKE LOWER(CONCAT('%', :keyword, '%')))
-            """)
-    Page<Post> searchByKeyword(@Param("keyword") String keyword, Pageable pageable);
-
-    @Query("SELECT p FROM Post p WHERE LOWER(p.title) LIKE LOWER(CONCAT('%', :keyword, '%')) OR LOWER(p.content) LIKE LOWER(CONCAT('%', :keyword, '%'))")
-    Page<Post> searchByKeywordIncludingDeleted(@Param("keyword") String keyword, Pageable pageable);
-
     // Tăng view count bằng UPDATE trực tiếp, tránh load entity.
 
     @Modifying

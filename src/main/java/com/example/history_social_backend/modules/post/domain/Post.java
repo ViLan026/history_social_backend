@@ -43,6 +43,11 @@ public class Post extends BaseEntity {
     @Builder.Default
     PostStatus status = PostStatus.DRAFT;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "post_type", nullable = false, length = 30)
+    @Builder.Default
+    PostType postType = PostType.USER;
+
     @OneToMany(mappedBy = "post", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     @Builder.Default
     List<PostMedia> mediaList = new ArrayList<>();

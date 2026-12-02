@@ -435,6 +435,26 @@ CREATE INDEX idx_post_versions_post_created ON post_versions (post_id, created_a
 
 
 
+CREATE TABLE content_moderation_history (
+    id UUID PRIMARY KEY,
+    target_type VARCHAR(20) NOT NULL,
+    target_id UUID NOT NULL,
+    old_status VARCHAR(30) NOT NULL,
+    new_status VARCHAR(30) NOT NULL,
+    changed_by UUID NOT NULL,
+    reason TEXT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NULL,
+    CONSTRAINT chk_moderation_target_type CHECK (target_type IN ('POST', 'COMMENT')),
+    CONSTRAINT chk_moderation_reason CHECK (LENGTH(TRIM(reason)) > 0),
+    CONSTRAINT fk_moderation_changed_by FOREIGN KEY (changed_by) REFERENCES users(id) ON DELETE RESTRICT
+);
+
+CREATE INDEX idx_moderation_history_target ON content_moderation_history (target_type, target_id, created_at DESC);
+CREATE INDEX idx_moderation_history_changed_by ON content_moderation_history (changed_by, created_at DESC);
+
+
+
 
 CREATE INDEX idx_user_roles_role_id ON user_roles(role_id);
 

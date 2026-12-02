@@ -63,6 +63,7 @@ public enum ErrorCode {
     INVALID_POST_STATUS(3008, "Trạng thái bài viết không hợp lệ", HttpStatus.BAD_REQUEST),
     INVALID_POST_STATUS_TRANSITION(400, "Không thể chuyển bài viết sang trạng thái này", HttpStatus.BAD_REQUEST),
     POST_CANNOT_BE_EDITED(3009, "Không thể chỉnh sửa bài viết ở trạng thái hiện tại", HttpStatus.CONFLICT),
+    POST_MODERATION_REASON_REQUIRED(3010, "Lý do thay đổi trạng thái không được để trống", HttpStatus.BAD_REQUEST),
     
     // Modules.Comment
     COMMENT_NOT_FOUND(4001, "Không tìm thấy bình luận", HttpStatus.NOT_FOUND),

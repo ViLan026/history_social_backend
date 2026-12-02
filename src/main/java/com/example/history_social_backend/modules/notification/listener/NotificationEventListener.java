@@ -105,15 +105,6 @@ public class NotificationEventListener {
                     event.getPostId());
         }
 
-        if (status == PostStatus.FLAGGED) {
-            notificationService.createNotification(
-                    event.getRecipientId(),
-                    event.getActorId(),
-                    NotificationType.POST,
-                    buildReasonMessage("Bài viết của bạn đã bị gắn cờ để admin xem xét", event.getReason()),
-                    event.getPostId());
-        }
-
         if (status == PostStatus.REJECTED) {
             notificationService.createNotification(
                     event.getRecipientId(),

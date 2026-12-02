@@ -2,6 +2,11 @@ package com.example.history_social_backend.modules.post.service;
 
 import com.example.history_social_backend.core.exception.AppException;
 import com.example.history_social_backend.core.exception.ErrorCode;
+import com.example.history_social_backend.core.security.SecurityUtils;
+import com.example.history_social_backend.modules.moderation.domain.ContentModerationHistory;
+import com.example.history_social_backend.modules.moderation.domain.ModerationTargetType;
+import com.example.history_social_backend.modules.moderation.repository.ContentModerationHistoryRepository;
+import com.example.history_social_backend.modules.moderation.service.ModerationService;
 import com.example.history_social_backend.modules.post.domain.Post;
 import com.example.history_social_backend.modules.post.domain.PostStatus;
 import com.example.history_social_backend.modules.post.dto.response.AdminPostDetailResponse;
@@ -26,7 +31,7 @@ public class AdminPostService {
     private final PostRepository postRepository;
     private final ReportRepository reportRepository;
     private final UserQueryService userQueryService;
-    
+    private final ModerationService moderationService;
 
     @Transactional(readOnly = true)
     public Page<AdminPostResponse> getPosts(PostStatus status, Pageable pageable) {
@@ -41,7 +46,6 @@ public class AdminPostService {
     public AdminPostDetailResponse getPostDetail(UUID postId) {
         Post post = postRepository.findPostIncludingDeleted(postId)
                 .orElseThrow(() -> new AppException(ErrorCode.POST_NOT_FOUND));
-
 
         return AdminPostDetailResponse.builder()
                 .id(post.getId())
@@ -61,16 +65,31 @@ public class AdminPostService {
     }
 
     @Transactional
-    public AdminPostDetailResponse updatePostStatus(UUID postId, PostStatus status) {
+    public AdminPostDetailResponse updatePostStatus(UUID postId, PostStatus status, String reason) {
         validateAdminStatus(status);
+        if (reason == null || reason.isBlank())
+            throw new AppException(ErrorCode.POST_MODERATION_REASON_REQUIRED);
 
-        Post post = postRepository.findActiveById(postId)
-                .orElseThrow(() -> new AppException(ErrorCode.POST_NOT_FOUND));
+        Post post = postRepository.lockActiveById(postId).orElseThrow(() -> new AppException(ErrorCode.POST_NOT_FOUND));
+        PostStatus oldStatus = post.getStatus();
+        validateStatusTransition(oldStatus, status);
 
+        moderationService.recordStatusChange(ModerationTargetType.POST, postId, oldStatus.name(), status.name(), reason);
         post.setStatus(status);
-        Post savedPost = postRepository.save(post);
+        postRepository.save(post);
 
-        return getPostDetail(savedPost.getId());
+        return getPostDetail(postId);
+    }
+
+    private void validateStatusTransition(PostStatus oldStatus, PostStatus newStatus) {
+        boolean allowed = switch (oldStatus) {
+            case DRAFT -> newStatus == PostStatus.PUBLISHED || newStatus == PostStatus.REJECTED;
+            case PUBLISHED -> newStatus == PostStatus.REJECTED;
+            case HIDDEN -> newStatus == PostStatus.PUBLISHED || newStatus == PostStatus.REJECTED;
+            case REJECTED -> newStatus == PostStatus.PUBLISHED;
+        };
+        if (!allowed)
+            throw new AppException(ErrorCode.INVALID_POST_STATUS_TRANSITION);
     }
 
     private AdminPostResponse toAdminPostResponse(Post post) {
@@ -112,5 +131,4 @@ public class AdminPostService {
         }
     }
 
-    
 }

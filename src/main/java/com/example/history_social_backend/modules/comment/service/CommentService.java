@@ -192,7 +192,7 @@ public class CommentService {
 
         Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
 
-        Page<Comment> commentPage = commentRepository.findVisibleByPostId(postId, pageable);
+        Page<Comment> commentPage = commentRepository.findByPostIdAndStatus(postId, CommentStatus.VISIBLE, pageable);
 
         // Lấy toàn bộ authorId trong page hiện tại
         Set<UUID> authorIds = commentPage.getContent()
@@ -222,31 +222,31 @@ public class CommentService {
 
     @Transactional
     public String deleteComment(UUID commentId) {
-
         UUID authorId = SecurityUtils.getCurrentUserId();
-
-        Comment comment = commentRepository.findById(commentId)
+        Comment comment = commentRepository.lockActiveById(commentId)
                 .orElseThrow(() -> new AppException(ErrorCode.COMMENT_NOT_FOUND));
-
-        if (comment.getDeletedAt() != null) {
-            throw new AppException(ErrorCode.COMMENT_ALREADY_DELETED);
-        }
 
         boolean isAuthor = comment.getAuthorId().equals(authorId);
         boolean isAdmin = isCurrentUserAdmin();
-
         if (!isAuthor && !isAdmin) {
             throw new AppException(ErrorCode.DELETE_COMMENT_FORBIDDEN);
         }
 
-        int changed = commentRepository.softDeleteVisible(commentId);
-        if (changed == 1) {
+        boolean wasVisible = comment.getStatus() == CommentStatus.VISIBLE;
+        comment.markAsDeleted();
+
+        if (wasVisible) {
             postQueryService.decreaseCommentCount(comment.getPostId());
-        } else if (commentRepository.softDelete(commentId) != 1) {
-            throw new AppException(ErrorCode.COMMENT_ALREADY_DELETED);
         }
 
         return "success";
+    }
+
+    @Transactional(readOnly = true)
+    public UUID getPostIdByCommentId(UUID commentId) {
+        return commentRepository.findByIdAndStatusAndActivePost(commentId, CommentStatus.VISIBLE)
+                .orElseThrow(() -> new AppException(ErrorCode.COMMENT_NOT_FOUND))
+                .getPostId();
     }
 
     private boolean isCurrentUserAdmin() {
@@ -260,33 +260,17 @@ public class CommentService {
     }
 
     @Transactional(readOnly = true)
-    public UUID getPostIdByCommentId(UUID commentId) {
-        return commentRepository.findVisibleByIdAndActivePost(commentId)
-                .orElseThrow(() -> new AppException(ErrorCode.COMMENT_NOT_FOUND))
-                .getPostId();
-    }
-
-    @Transactional(readOnly = true)
     public TargetPreviewResponse getCommentPreviewForModeration(UUID commentId) {
+        CommentRepository.CommentProjection projection = commentRepository.findByIdIncludingDeleted(commentId)
+                .orElse(null);
 
-        Optional<CommentRepository.CommentProjection> commentOptional = commentRepository
-                .findByIdIncludingDeleted(commentId);
-
-        if (commentOptional.isEmpty()) {
+        if (projection == null) {
             return null;
         }
 
-        CommentRepository.CommentProjection projection = commentOptional.get();
-
-        String authorName = userQueryService.getUserNameIncludingDeleted(
-                projection.getAuthorId());
-
+        String authorName = userQueryService.getUserNameIncludingDeleted(projection.getAuthorId());
         String content = projection.getContent();
-        String contentPreview = content;
-
-        if (content != null && content.length() > 300) {
-            contentPreview = content.substring(0, 300) + "...";
-        }
+        String contentPreview = content != null && content.length() > 300 ? content.substring(0, 300) + "..." : content;
 
         return TargetPreviewResponse.builder()
                 .id(projection.getId())
@@ -294,21 +278,21 @@ public class CommentService {
                 .authorId(projection.getAuthorId())
                 .authorName(authorName)
                 .isDeleted(projection.getDeletedAt() != null)
-                .isHiddenByAdmin(!Boolean.TRUE.equals(projection.getIsVisible()))
+                .isHiddenByAdmin(CommentStatus.HIDDEN.name().equals(projection.getStatus()))
                 .isHiddenByAuthor(false)
                 .build();
     }
 
     @Transactional
     public void deleteCommentByAdmin(UUID commentId) {
-        Comment comment = commentRepository.findById(commentId)
+        Comment comment = commentRepository.lockActiveById(commentId)
                 .orElseThrow(() -> new AppException(ErrorCode.COMMENT_NOT_FOUND));
 
-        int changed = commentRepository.softDeleteVisible(commentId);
-        if (changed == 1) {
+        boolean wasVisible = comment.getStatus() == CommentStatus.VISIBLE;
+        comment.markAsDeleted();
+
+        if (wasVisible) {
             postQueryService.decreaseCommentCount(comment.getPostId());
-        } else if (commentRepository.softDelete(commentId) != 1) {
-            throw new AppException(ErrorCode.COMMENT_ALREADY_DELETED);
         }
     }
 
@@ -316,12 +300,14 @@ public class CommentService {
     public void hideCommentByAdmin(UUID commentId, String reason) {
         Comment comment = commentRepository.lockActiveById(commentId)
                 .orElseThrow(() -> new AppException(ErrorCode.COMMENT_NOT_FOUND));
-        if (comment.getStatus() == CommentStatus.HIDDEN)
+
+        if (comment.getStatus() == CommentStatus.HIDDEN) {
             throw new AppException(ErrorCode.INVALID_MODERATION_STATUS_CHANGE);
+        }
+
         moderationService.recordStatusChange(ModerationTargetType.COMMENT, commentId, comment.getStatus().name(),
                 CommentStatus.HIDDEN.name(), reason);
         comment.setStatus(CommentStatus.HIDDEN);
-        commentRepository.save(comment);
         postQueryService.decreaseCommentCount(comment.getPostId());
     }
 
@@ -329,12 +315,15 @@ public class CommentService {
     public void showCommentByAdmin(UUID commentId, String reason) {
         Comment comment = commentRepository.lockActiveById(commentId)
                 .orElseThrow(() -> new AppException(ErrorCode.COMMENT_NOT_FOUND));
-        if (comment.getStatus() == CommentStatus.VISIBLE)
+
+        if (comment.getStatus() == CommentStatus.VISIBLE) {
             throw new AppException(ErrorCode.INVALID_MODERATION_STATUS_CHANGE);
+        }
+
         moderationService.recordStatusChange(ModerationTargetType.COMMENT, commentId, comment.getStatus().name(),
                 CommentStatus.VISIBLE.name(), reason);
         comment.setStatus(CommentStatus.VISIBLE);
-        commentRepository.save(comment);
         postQueryService.increaseCommentCount(comment.getPostId());
     }
+
 }

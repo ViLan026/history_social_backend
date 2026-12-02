@@ -37,6 +37,16 @@ public interface PostRepository extends JpaRepository<Post, UUID> {
             """)
     Optional<Post> findDetailsById(@Param("id") UUID id);
 
+    @Query("""
+            SELECT DISTINCT p FROM Post p
+            LEFT JOIN FETCH p.mediaList
+            LEFT JOIN FETCH p.sources
+            LEFT JOIN FETCH p.postTags pt
+            LEFT JOIN FETCH pt.tag
+            WHERE p.id = :id AND p.deletedAt IS NULL
+            """)
+    Optional<Post> findActiveDetailsById(@Param("id") UUID id);
+
     Page<Post> findByAuthorIdAndDeletedAtIsNull(UUID authorId, Pageable pageable);
 
     Page<Post> findByAuthorIdAndStatusInAndDeletedAtIsNull(UUID authorId, Collection<PostStatus> statuses,

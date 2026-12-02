@@ -39,7 +39,7 @@ public class SecurityConfig {
             ApiPaths.AUTH + "/**",
             ApiPaths.ONTHISDAY + "/**",
             ApiPaths.SEARCH + "/**",
-            ApiPaths.POSTS + "/**",
+            // ApiPaths.POSTS + "/**",
 
             "/swagger-ui/**",
             "/swagger-ui.html",

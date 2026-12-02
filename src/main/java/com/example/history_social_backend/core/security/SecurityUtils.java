@@ -56,9 +56,26 @@ public final class SecurityUtils {
             // System.out.println("Authorities: null | Checking for role: " + roleName);
             return false;
         }
-        // System.out.println("Authorities: " + authentication.getAuthorities() + " | Checking for role: " + roleName);
+        // System.out.println("Authorities: " + authentication.getAuthorities() + " |
+        // Checking for role: " + roleName);
         return authentication.getAuthorities().stream()
                 .map(GrantedAuthority::getAuthority)
                 .anyMatch(authority -> authority.equals(roleName));
+    }
+
+    public static UUID getCurrentUserIdOrNull() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || !authentication.isAuthenticated()
+                || !(authentication.getPrincipal() instanceof Jwt jwt))
+            return null;
+        String id = jwt.getClaimAsString("id");
+        return id == null ? null : UUID.fromString(id);
+    }
+
+    public static boolean hasAuthority(String authority) {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || !authentication.isAuthenticated())
+            return false;
+        return authentication.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals(authority));
     }
 }

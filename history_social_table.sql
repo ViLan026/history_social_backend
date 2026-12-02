@@ -142,7 +142,6 @@ CREATE TABLE tags (
     id UUID PRIMARY KEY,
 
     name VARCHAR(100) NOT NULL UNIQUE,
-    description VARCHAR(300),
 
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NULL

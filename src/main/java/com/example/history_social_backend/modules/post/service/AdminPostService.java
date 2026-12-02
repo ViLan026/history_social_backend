@@ -12,7 +12,6 @@ import com.example.history_social_backend.modules.report.repository.ReportReposi
 import com.example.history_social_backend.modules.user.service.UserQueryService;
 import lombok.RequiredArgsConstructor;
 
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -27,7 +26,6 @@ public class AdminPostService {
     private final PostRepository postRepository;
     private final ReportRepository reportRepository;
     private final UserQueryService userQueryService;
-    private final ApplicationEventPublisher eventPublisher;
     
 
     @Transactional(readOnly = true)
@@ -109,9 +107,7 @@ public class AdminPostService {
     }
 
     private void validateAdminStatus(PostStatus status) {
-        if (status != PostStatus.PUBLISHED
-                && status != PostStatus.FLAGGED
-                && status != PostStatus.REJECTED) {
+        if (status != PostStatus.PUBLISHED && status != PostStatus.REJECTED) {
             throw new AppException(ErrorCode.INVALID_POST_STATUS);
         }
     }

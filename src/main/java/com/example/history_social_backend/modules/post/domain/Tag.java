@@ -27,9 +27,6 @@ public class Tag extends BaseEntity {
 
     @Column(nullable = false, unique = true, length = 100)
     String name;
-
-    @Column(length = 300)
-    String description;
 }
 
 // @PrePersist: Trước INSERT

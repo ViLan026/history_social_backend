@@ -12,6 +12,7 @@ import com.example.history_social_backend.modules.post.dto.response.PostVersionR
 import com.example.history_social_backend.modules.post.dto.response.UpdatePostStatusResponse;
 import com.example.history_social_backend.modules.post.service.PostQueryService;
 import com.example.history_social_backend.modules.post.service.PostService;
+import com.example.history_social_backend.modules.post.service.PostVersionService;
 import com.example.history_social_backend.core.security.SecurityUtils;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -33,6 +34,7 @@ public class PostController {
 
     private final PostService postService;
     private final PostQueryService postQueryService;
+    private final PostVersionService postVersionService;
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
@@ -132,12 +134,12 @@ public class PostController {
 
     @GetMapping("/{id}/versions")
     public ApiResponse<List<PostVersionResponse>> getPostVersions(@PathVariable UUID id) {
-        return ApiResponse.success(postService.getPostVersions(id, SecurityUtils.getCurrentUserId()));
+        return ApiResponse.success(postVersionService.getPostVersions(id, SecurityUtils.getCurrentUserId()));
     }
 
     @PostMapping("/{id}/versions/{versionNumber}/restore")
     public ApiResponse<PostResponse> restorePostVersion(@PathVariable UUID id, @PathVariable Integer versionNumber) {
-        return ApiResponse.success(postService.restorePostVersion(id, versionNumber, SecurityUtils.getCurrentUserId()));
+        return ApiResponse.success(postVersionService.restorePostVersion(id, versionNumber, SecurityUtils.getCurrentUserId()));
     }
 
 }

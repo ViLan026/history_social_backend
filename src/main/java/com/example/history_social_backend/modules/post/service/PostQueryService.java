@@ -47,16 +47,38 @@ public class PostQueryService {
                 .orElseThrow(() -> new AppException(ErrorCode.POST_NOT_FOUND));
     }
 
-    @Transactional
+    // @Transactional
+    // public FeedPostResponse getPostById(UUID id) {
+    // Post post = postRepository.findByIdWithDetails(id)
+    // .orElseThrow(() -> new AppException(ErrorCode.POST_NOT_FOUND));
+
+    // UserReactionResponse authorSummary =
+    // userQueryService.getUserInfo(post.getAuthorId());
+
+    // FeedPostResponse response = postMapper.toFeedPostResponse(post);
+    // response.setAuthor(authorSummary);
+
+    // return response;
+    // }
+
+    @Transactional(readOnly = true)
     public FeedPostResponse getPostById(UUID id) {
-        Post post = postRepository.findByIdWithDetails(id)
+        // chỉ tìm bài viết chưa bị xóa 
+        Post post = postRepository.findActiveDetailsById(id)
                 .orElseThrow(() -> new AppException(ErrorCode.POST_NOT_FOUND));
 
-        UserReactionResponse authorSummary = userQueryService.getUserInfo(post.getAuthorId());
+        UUID currentUserId = SecurityUtils.getCurrentUserIdOrNull();
+        boolean isAuthor = currentUserId != null && post.getAuthorId().equals(currentUserId);
+        boolean canViewAll = SecurityUtils.hasAuthority("POST_VIEW_ALL");
 
+        // nếu không phải admin, không phải tác giả hoặc bài viết không publish thì người dùng không xem được nội dung bài viết
+        if (post.getStatus() != PostStatus.PUBLISHED && !isAuthor && !canViewAll) {
+            throw new AppException(ErrorCode.POST_NOT_FOUND);
+        }
+
+        UserReactionResponse authorSummary = userQueryService.getUserInfo(post.getAuthorId());
         FeedPostResponse response = postMapper.toFeedPostResponse(post);
         response.setAuthor(authorSummary);
-
         return response;
     }
 
@@ -107,7 +129,8 @@ public class PostQueryService {
 
     @Transactional(readOnly = true)
     public Page<FeedPostResponse> getPostsByAuthor(UUID authorId, Pageable pageable) {
-        Page<Post> posts = postRepository.findByAuthorIdAndStatusAndDeletedAtIsNull(authorId, PostStatus.PUBLISHED, pageable);
+        Page<Post> posts = postRepository.findByAuthorIdAndStatusAndDeletedAtIsNull(authorId, PostStatus.PUBLISHED,
+                pageable);
         if (posts.isEmpty()) {
             return posts.map(postMapper::toFeedPostResponse);
         }
@@ -212,7 +235,6 @@ public class PostQueryService {
                         PostStatus.DRAFT,
                         PostStatus.PUBLISHED,
                         PostStatus.HIDDEN,
-                        PostStatus.FLAGGED,
                         PostStatus.REJECTED),
                 pageable);
 
@@ -221,7 +243,7 @@ public class PostQueryService {
         }
 
         UserReactionResponse authorSummary = userQueryService.getUserInfo(currentUserId);
-        
+
         return posts.map(post -> {
             FeedPostResponse response = postMapper.toFeedPostResponse(post);
             response.setAuthor(authorSummary);
@@ -232,13 +254,15 @@ public class PostQueryService {
     @Transactional
     public void increaseCommentCount(UUID postId) {
         int updated = postRepository.incrementCommentCount(postId);
-        if (updated != 1) throw new AppException(ErrorCode.POST_NOT_FOUND);
+        if (updated != 1)
+            throw new AppException(ErrorCode.POST_NOT_FOUND);
     }
 
     @Transactional
     public void decreaseCommentCount(UUID postId) {
         int updated = postRepository.decrementCommentCount(postId);
-        if (updated != 1) throw new AppException(ErrorCode.POST_NOT_FOUND);
+        if (updated != 1)
+            throw new AppException(ErrorCode.POST_NOT_FOUND);
     }
 
     @Transactional
@@ -253,9 +277,7 @@ public class PostQueryService {
 
     @Transactional
     public void updatePostStatusByAdmin(UUID postId, PostStatus status) {
-        if (status != PostStatus.PUBLISHED
-                && status != PostStatus.FLAGGED
-                && status != PostStatus.REJECTED) {
+        if (status != PostStatus.PUBLISHED && status != PostStatus.REJECTED) {
             throw new AppException(ErrorCode.INVALID_POST_STATUS);
         }
 

@@ -1,10 +1,11 @@
+
 package com.example.history_social_backend.modules.onthisday.domain;
 
 import java.time.LocalDate;
 import java.util.UUID;
 
-import com.example.history_social_backend.common.domain.BaseEntity;
 import com.example.history_social_backend.common.utils.UuidV7;
+import com.example.history_social_backend.modules.post.domain.Post;
 
 import jakarta.persistence.*;
 import lombok.*;
@@ -16,20 +17,19 @@ import lombok.experimental.FieldDefaults;
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
+@Builder
 @FieldDefaults(level = AccessLevel.PRIVATE)
-public class OnThisDay extends BaseEntity {
+public class OnThisDay {
 
     @Id
     @UuidV7
     @Column(updatable = false, nullable = false, columnDefinition = "uuid")
     UUID id;
 
-    @Column(nullable = false, unique = false)
+    @Column(name = "event_date", nullable = false)
     LocalDate eventDate;
 
-    @Column(nullable = false, columnDefinition = "TEXT")
-    String description;
-
-    @Column(nullable = false, length = 500)
-    String title;
+    @OneToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "discussion_post_id", nullable = false, unique = true)
+    Post discussionPost;
 }

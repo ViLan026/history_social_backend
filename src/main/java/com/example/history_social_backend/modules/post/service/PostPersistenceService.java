@@ -1,5 +1,7 @@
+
 package com.example.history_social_backend.modules.post.service;
 
+import java.time.Instant;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
@@ -18,6 +20,7 @@ import com.example.history_social_backend.modules.post.domain.Post;
 import com.example.history_social_backend.modules.post.domain.PostMedia;
 import com.example.history_social_backend.modules.post.domain.PostStatus;
 import com.example.history_social_backend.modules.post.domain.PostTag;
+import com.example.history_social_backend.modules.post.domain.PostType;
 import com.example.history_social_backend.modules.post.domain.Tag;
 import com.example.history_social_backend.modules.post.dto.request.PostCreationRequest;
 import com.example.history_social_backend.modules.post.dto.request.PostUpdateRequest;
@@ -30,64 +33,80 @@ import lombok.RequiredArgsConstructor;
 @Service
 @RequiredArgsConstructor
 public class PostPersistenceService {
+
     private final PostRepository postRepository;
     private final CloudinaryService cloudinaryService;
     private final PostMapper postMapper;
     private final PostTagService tagService;
     private final PostVersionService postVersionService;
 
-
     @Transactional
-    public Post savePostWithinTransaction(PostCreationRequest request, List<UploadResult> uploadResults,
+    public Post savePostWithinTransaction(
+            PostCreationRequest request,
+            List<UploadResult> uploadResults,
             UUID authorId) {
 
-        // Tạo Post (chưa save)
+        return persistPost(request, uploadResults, authorId, PostType.USER, null);
+    }
+
+    @Transactional
+    public Post saveOnThisDayPostWithinTransaction(
+            PostCreationRequest request,
+            List<UploadResult> uploadResults,
+            UUID adminId) {
+
+        return persistPost(request, uploadResults, adminId, PostType.ON_THIS_DAY, PostStatus.PUBLISHED);
+    }
+
+    private Post persistPost(
+            PostCreationRequest request,
+            List<UploadResult> uploadResults,
+            UUID authorId,
+            PostType postType,
+            PostStatus forcedStatus) {
+
         Post post = Post.builder()
                 .title(request.getTitle())
                 .content(request.getContent())
                 .authorId(authorId)
-                // .status(request.getStatus())
-                .status(request.getStatus() != null ? request.getStatus() : PostStatus.DRAFT)
+                .postType(postType)
+                .status(forcedStatus != null
+                        ? forcedStatus
+                        : request.getStatus() != null ? request.getStatus() : PostStatus.DRAFT)
                 .build();
 
-        // media
-        for (int i = 0; i < uploadResults.size(); i++) {
-            UploadResult ur = uploadResults.get(i);
-            PostMedia media = PostMedia.builder()
-                    .mediaUrl(ur.getMediaUrl())
-                    .publicId(ur.getPublicId())
-                    .resourceType(ur.getResourceType())
-                    .mediaType(cloudinaryService.resolveMediaType(ur.getResourceType()))
-                    .displayOrder(i)
-                    .build();
-            post.addMedia(media);
+        if (!CollectionUtils.isEmpty(uploadResults)) {
+            for (int i = 0; i < uploadResults.size(); i++) {
+                UploadResult result = uploadResults.get(i);
+                PostMedia media = PostMedia.builder()
+                        .mediaUrl(result.getMediaUrl())
+                        .publicId(result.getPublicId())
+                        .resourceType(result.getResourceType())
+                        .mediaType(cloudinaryService.resolveMediaType(result.getResourceType()))
+                        .displayOrder(i)
+                        .build();
+                post.addMedia(media);
+            }
         }
 
-        // sources
         if (!CollectionUtils.isEmpty(request.getSources())) {
             request.getSources().stream()
-                    .map(postMapper::toSourceEntity) // Chỉ 1 tham số nên dùng :: vô tư
-                    .forEach(post::addSource); // Add vào Post
+                    .map(postMapper::toSourceEntity)
+                    .forEach(post::addSource);
         }
 
-        // Resolve Tag
-        Set<Tag> tags = Collections.emptySet();
-        if (!CollectionUtils.isEmpty(request.getTagNames())) {
-            tags = tagService.resolveOrCreateTags(request.getTagNames());
-        }
+        Set<Tag> tags = CollectionUtils.isEmpty(request.getTagNames())
+                ? Collections.emptySet()
+                : tagService.resolveOrCreateTags(request.getTagNames());
 
-        // SAVE POST TRƯỚC (để có ID)
         Post savedPost = postRepository.save(post);
 
-        // Tạo PostTag (KHÔNG set id thủ công)
         for (Tag tag : tags) {
-            PostTag pt = PostTag.of(savedPost, tag);
-            savedPost.getPostTags().add(pt);
+            savedPost.getPostTags().add(PostTag.of(savedPost, tag));
         }
 
         return savedPost;
     }
-
 
     @Transactional
     public PostResponse applyUpdateWithinTransaction(
@@ -96,27 +115,74 @@ public class PostPersistenceService {
             PostUpdateRequest request,
             List<UploadResult> newUploads) {
 
-        Post post = postRepository.lockActiveById(postId)
-                .orElseThrow(() -> new AppException(ErrorCode.POST_NOT_FOUND));
+        Post post = loadLockedActivePost(postId);
 
-        post = postRepository.findDetailsById(postId)
-                .orElseThrow(() -> new AppException(ErrorCode.POST_NOT_FOUND));
+        if (post.getPostType() != PostType.USER) {
+            throw new AppException(ErrorCode.POST_NOT_FOUND);
+        }
 
         if (!post.getAuthorId().equals(currentUserId)) {
             throw new AppException(ErrorCode.POST_FORBIDDEN);
         }
 
+        return applyUpdate(post, currentUserId, request, newUploads);
+    }
+
+    @Transactional
+    public PostResponse applyOnThisDayUpdateWithinTransaction(
+            UUID postId,
+            UUID adminId,
+            PostUpdateRequest request,
+            List<UploadResult> newUploads) {
+
+        Post post = loadLockedActivePost(postId);
+
+        if (post.getPostType() != PostType.ON_THIS_DAY) {
+            throw new AppException(ErrorCode.POST_NOT_FOUND);
+        }
+
+        return applyUpdate(post, adminId, request, newUploads);
+    }
+
+    @Transactional
+    public void softDeleteOnThisDayPostWithinTransaction(UUID postId) {
+        Post post = postRepository.lockActiveById(postId)
+                .orElseThrow(() -> new AppException(ErrorCode.POST_NOT_FOUND));
+
+        if (post.getPostType() != PostType.ON_THIS_DAY) {
+            throw new AppException(ErrorCode.POST_NOT_FOUND);
+        }
+
+        post.setDeletedAt(Instant.now());
+    }
+
+    private Post loadLockedActivePost(UUID postId) {
+        postRepository.lockActiveById(postId)
+                .orElseThrow(() -> new AppException(ErrorCode.POST_NOT_FOUND));
+
+        return postRepository.findActiveDetailsById(postId)
+                .orElseThrow(() -> new AppException(ErrorCode.POST_NOT_FOUND));
+    }
+
+    private PostResponse applyUpdate(
+            Post post,
+            UUID editorId,
+            PostUpdateRequest request,
+            List<UploadResult> newUploads) {
+
         if (post.getStatus() == PostStatus.REJECTED) {
             throw new AppException(ErrorCode.POST_CANNOT_BE_EDITED);
         }
 
-        postVersionService.savePostVersion(post, currentUserId);
+        postVersionService.savePostVersion(post, editorId);
 
         if (!CollectionUtils.isEmpty(request.getRemoveMediaPublicIds())) {
-            post.getMediaList().removeIf(m -> request.getRemoveMediaPublicIds().contains(m.getPublicId()));
+            List<PostMedia> removedMedia = post.getMediaList().stream()
+                    .filter(media -> request.getRemoveMediaPublicIds().contains(media.getPublicId()))
+                    .toList();
+            removedMedia.forEach(post::removeMedia);
         }
 
-        // Update thông tin bài viết
         if (request.getTitle() != null) {
             post.setTitle(request.getTitle());
         }
@@ -125,55 +191,45 @@ public class PostPersistenceService {
             post.setContent(request.getContent());
         }
 
-        // Đánh lại thứ tự media
         post.getMediaList().sort(Comparator.comparingInt(PostMedia::getDisplayOrder));
 
         for (int i = 0; i < post.getMediaList().size(); i++) {
             post.getMediaList().get(i).setDisplayOrder(i);
         }
 
-        // Thêm media mới
         int nextOrder = post.getMediaList().size();
 
-        for (int i = 0; i < newUploads.size(); i++) {
-            UploadResult ur = newUploads.get(i);
-
-            PostMedia media = PostMedia.builder()
-                    .mediaUrl(ur.getMediaUrl())
-                    .publicId(ur.getPublicId())
-                    .resourceType(ur.getResourceType())
-                    .mediaType(cloudinaryService.resolveMediaType(ur.getResourceType()))
-                    .displayOrder(nextOrder + i)
-                    .build();
-
-            post.addMedia(media);
+        if (!CollectionUtils.isEmpty(newUploads)) {
+            for (int i = 0; i < newUploads.size(); i++) {
+                UploadResult result = newUploads.get(i);
+                PostMedia media = PostMedia.builder()
+                        .mediaUrl(result.getMediaUrl())
+                        .publicId(result.getPublicId())
+                        .resourceType(result.getResourceType())
+                        .mediaType(cloudinaryService.resolveMediaType(result.getResourceType()))
+                        .displayOrder(nextOrder + i)
+                        .build();
+                post.addMedia(media);
+            }
         }
 
-        // Update Tag
         if (request.getTagNames() != null) {
-
             post.getPostTags().clear();
             postRepository.flush();
 
             Set<Tag> tags = tagService.resolveOrCreateTags(request.getTagNames());
-
             for (Tag tag : tags) {
-                PostTag pt = PostTag.of(post, tag);
-                post.getPostTags().add(pt);
+                post.getPostTags().add(PostTag.of(post, tag));
             }
         }
 
-        // Update Sources
         if (request.getSources() != null) {
             post.getSources().clear();
-
             request.getSources().stream()
                     .map(postMapper::toSourceEntity)
                     .forEach(post::addSource);
         }
 
         return postMapper.toPostResponse(post);
-
     }
-
 }

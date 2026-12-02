@@ -12,6 +12,7 @@ import org.springframework.data.repository.query.Param;
 
 import com.example.history_social_backend.modules.post.domain.Post;
 import com.example.history_social_backend.modules.post.domain.PostStatus;
+import com.example.history_social_backend.modules.post.domain.PostType;
 
 import java.util.Collection;
 import java.util.Optional;
@@ -49,22 +50,38 @@ public interface PostRepository extends JpaRepository<Post, UUID> {
             """)
     Optional<Post> findActiveDetailsById(@Param("id") UUID id);
 
-    Page<Post> findByAuthorIdAndDeletedAtIsNull(UUID authorId, Pageable pageable);
+    @Query("""
+            SELECT DISTINCT p FROM Post p
+            LEFT JOIN FETCH p.mediaList
+            LEFT JOIN FETCH p.sources
+            LEFT JOIN FETCH p.postTags pt
+            LEFT JOIN FETCH pt.tag
+            WHERE p.id = :id
+              AND p.postType = :postType
+              AND p.deletedAt IS NULL
+            """)
+    Optional<Post> findActiveDetailsByIdAndPostType(
+            @Param("id") UUID id,
+            @Param("postType") PostType postType);
 
-    Page<Post> findByAuthorIdAndStatusInAndDeletedAtIsNull(UUID authorId, Collection<PostStatus> statuses,
-            Pageable pageable);
+    Page<Post> findByStatusAndDeletedAtIsNull(PostStatus status, Pageable pageable);
 
-    Page<Post> findByAuthorIdAndStatusAndDeletedAtIsNull(UUID authorId, PostStatus status, Pageable pageable);
+    Page<Post> findByStatus(PostStatus status, Pageable pageable);
+
+    Page<Post> findByStatusAndPostTypeAndDeletedAtIsNull(
+            PostStatus status, PostType postType, Pageable pageable);
+
+    Page<Post> findByAuthorIdAndStatusAndPostTypeAndDeletedAtIsNull(
+            UUID authorId, PostStatus status, PostType postType, Pageable pageable);
+
+    Page<Post> findByAuthorIdAndStatusInAndPostTypeAndDeletedAtIsNull(
+            UUID authorId, Collection<PostStatus> statuses, PostType postType, Pageable pageable);
 
     @Query("SELECT p FROM Post p WHERE p.deletedAt IS NULL")
     Page<Post> findAllActive(Pageable pageable);
 
     @Query("SELECT p FROM Post p")
     Page<Post> findAllIncludingDeleted(Pageable pageable);
-
-    Page<Post> findByStatusAndDeletedAtIsNull(PostStatus status, Pageable pageable);
-
-    Page<Post> findByStatus(PostStatus status, Pageable pageable);
 
     // Tăng view count bằng UPDATE trực tiếp, tránh load entity.
 

@@ -41,6 +41,12 @@ public class PostQueryService {
         return postRepository.existsActiveById(id);
     }
 
+    public UUID getAuthorIdByPostId(UUID postId) {
+        
+        return postRepository.findAuthorIdById(postId)
+                .orElseThrow(() -> new AppException(ErrorCode.POST_NOT_FOUND));
+    }
+
     @Transactional
     public void lockActivePost(UUID id) {
         postRepository.lockActiveById(id)

@@ -8,6 +8,8 @@ import com.example.history_social_backend.modules.comment.dto.CommentResponse;
 import com.example.history_social_backend.modules.comment.service.CommentService;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
@@ -26,10 +28,9 @@ public class CommentController {
     }
 
     @GetMapping("/posts/{postId}")
-    public ApiResponse<PageResponse<CommentResponse>> getCommentsByPost(
-            @PathVariable UUID postId,
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size) {
+    public ApiResponse<PageResponse<CommentResponse>> getCommentsByPost(@PathVariable UUID postId,
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
         return ApiResponse.success(commentService.getCommentsByPostId(postId, page, size));
     }
 

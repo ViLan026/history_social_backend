@@ -14,7 +14,10 @@ import com.example.history_social_backend.common.response.PageResponse;
 import com.example.history_social_backend.core.exception.AppException;
 import com.example.history_social_backend.core.exception.ErrorCode;
 import com.example.history_social_backend.core.security.SecurityUtils;
-import com.example.history_social_backend.modules.comment.service.CommentService;
+import com.example.history_social_backend.modules.comment.service.AdminCommentService;
+import com.example.history_social_backend.modules.comment.service.CommentQueryService;
+import com.example.history_social_backend.modules.post.domain.PostStatus;
+import com.example.history_social_backend.modules.post.service.AdminPostService;
 import com.example.history_social_backend.modules.post.service.PostQueryService;
 import com.example.history_social_backend.modules.report.domain.Report;
 import com.example.history_social_backend.modules.report.domain.ReportStatus;
@@ -39,11 +42,25 @@ public class ReportService {
     private final ReportRepository reportRepository;
     private final ReportMapper reportMapper;
     private final PostQueryService postQueryService;
-    private final CommentService commentService;
+    private final CommentQueryService commentQueryService;
+    private final AdminPostService adminPostService;
+    private final AdminCommentService adminCommentService;
 
     @Transactional
     public ReportResponse createReport(CreateReportRequest request) {
         UUID currentUserId = SecurityUtils.getCurrentUserId();
+        UUID targetAuthorId = null;
+
+        if (request.getTargetType() == ReportTargetType.POST) {
+            targetAuthorId = postQueryService.getAuthorIdByPostId(request.getTargetId());
+
+        } else if (request.getTargetType() == ReportTargetType.COMMENT) {
+            targetAuthorId = commentQueryService.getAuthorIdByCommentId(request.getTargetId());
+        }
+
+        if (currentUserId.equals(targetAuthorId)) {
+            throw new AppException(ErrorCode.CANNOT_REPORT_OWN_CONTENT);
+        }
 
         // check xem bài viết hoặc comment bị báo cáo có tồn tại không
         validateTargetExists(request.getTargetType(), request.getTargetId());
@@ -128,7 +145,7 @@ public class ReportService {
                     }
                 }
                 case COMMENT -> {
-                    var commentPreview = commentService.getCommentPreviewForModeration(report.getTargetId());
+                    var commentPreview = commentQueryService.getCommentPreviewForModeration(report.getTargetId());
 
                     if (commentPreview == null) {
                         targetExists = false;
@@ -205,36 +222,32 @@ public class ReportService {
     public ReportResponse reviewReport(UUID reportId, ReviewReportRequest request) {
         UUID adminUserId = SecurityUtils.getCurrentUserId();
 
-        Report report = reportRepository.findById(reportId)
+        Report report = reportRepository.lockById(reportId)
                 .orElseThrow(() -> new AppException(ErrorCode.REPORT_NOT_FOUND));
 
-        ReportStatus oldStatus = report.getStatus();
+        if (report.getStatus() != ReportStatus.PENDING) {
+            throw new AppException(ErrorCode.INVALID_REPORT_STATUS_TRANSITION);
+        }
+
         ReportStatus newStatus = request.getStatus();
+        String adminNote = request.getAdminNote().trim();
+
+        if (newStatus == ReportStatus.RESOLVED) {
+            handleConfirmedViolation(report, adminNote);
+        }
 
         report.setStatus(newStatus);
         report.setReviewedBy(adminUserId);
         report.setReviewedAt(Instant.now());
+        report.setAdminNote(adminNote);
 
-        if (newStatus == ReportStatus.RESOLVED && oldStatus != ReportStatus.RESOLVED) {
-            handleConfirmedViolation(report);
-        }
-
-        Report updatedReport = reportRepository.save(report);
-
-        // log.info(
-        //         "Admin {} changed report {} status from {} to {}",
-        //         adminUserId,
-        //         reportId,
-        //         oldStatus,
-        //         newStatus);
-
-        return reportMapper.toReportResponse(updatedReport);
+        return reportMapper.toReportResponse(reportRepository.save(report));
     }
 
-    private void handleConfirmedViolation(Report report) {
+    private void handleConfirmedViolation(Report report, String reason) {
         switch (report.getTargetType()) {
-            case POST -> postQueryService.rejectPostByAdmin(report.getTargetId());
-            case COMMENT -> commentService.deleteCommentByAdmin(report.getTargetId());
+            case POST -> adminPostService.updatePostStatus(report.getTargetId(), PostStatus.REJECTED, reason);
+            case COMMENT -> adminCommentService.hideCommentByAdmin(report.getTargetId(), reason);
         }
     }
 
@@ -251,7 +264,7 @@ public class ReportService {
                 }
             }
             case COMMENT -> {
-                if (!commentService.existsById(targetId)) {
+                if (!commentQueryService.existsById(targetId)) {
                     throw new AppException(ErrorCode.COMMENT_NOT_FOUND);
                 }
             }
@@ -274,7 +287,7 @@ public class ReportService {
                 return postQueryService.getPostPreviewForModeration(targetId);
             }
             case COMMENT -> {
-                return commentService.getCommentPreviewForModeration(targetId);
+                return commentQueryService.getCommentPreviewForModeration(targetId);
             }
             default -> {
                 return TargetPreviewResponse.builder()

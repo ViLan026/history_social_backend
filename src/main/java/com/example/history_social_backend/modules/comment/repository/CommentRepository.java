@@ -54,4 +54,8 @@ public interface CommentRepository extends JpaRepository<Comment, UUID> {
         Instant getDeletedAt();
         String getStatus();
     }
+
+    boolean existsByIdAndDeletedAtIsNull(UUID id);
+
+    
 }

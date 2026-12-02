@@ -83,6 +83,8 @@ public enum ErrorCode {
     REPORT_NOT_FOUND(7001, "Không tìm thấy báo cáo", HttpStatus.NOT_FOUND),
     REPORT_ALREADY_EXISTS(7002, "Bạn đã báo cáo nội dung này trước đó", HttpStatus.BAD_REQUEST),
     REPORT_ALREADY_REVIEWED(7003, "Báo cáo này đã được xử lí", HttpStatus.BAD_REQUEST),
+    CANNOT_REPORT_OWN_CONTENT(7004, "Bạn không thể báo cáo nội dung của chính mình", HttpStatus.BAD_REQUEST),
+    INVALID_REPORT_STATUS_TRANSITION(7005, "Không thể chuyển báo cáo sang trạng thái này", HttpStatus.BAD_REQUEST),
 
     // module.follow
     FOLLOW_NOT_FOUND(8001, "Không tìm thấy follow nào", HttpStatus.NOT_FOUND),

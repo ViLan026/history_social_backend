@@ -223,7 +223,7 @@ CREATE TABLE comments (
 
     content VARCHAR(5000) NOT NULL,
 
-    status VARCHAR(30) NOT NULL DEFAULT 'VISIBLE';
+    status VARCHAR(30) NOT NULL DEFAULT 'VISIBLE',
 
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NULL,
@@ -240,8 +240,6 @@ CREATE TABLE comments (
 
     -- Đảm bảo comment cha thuộc cùng bài viết
     CONSTRAINT fk_comments_parent FOREIGN KEY (parent_id, post_id) REFERENCES comments(id, post_id) ON DELETE CASCADE,
-
-    CONSTRAINT chk_comments_content CHECK (LENGTH(TRIM(content)) > 0),
 
     CONSTRAINT chk_comments_content_length
         CHECK (char_length(trim(content)) BETWEEN 1 AND 5000)
@@ -492,10 +490,6 @@ CREATE INDEX idx_post_media_post_order ON post_media (post_id, display_order);
 
 CREATE INDEX idx_post_sources_post ON post_sources (post_id);
 
-CREATE INDEX idx_comments_visible_post_created
-    ON comments (post_id, created_at DESC)
-    WHERE deleted_at IS NULL AND is_visible = TRUE;
-
 CREATE INDEX idx_comments_parent ON comments (parent_id);
 
 CREATE INDEX idx_reactions_post ON reactions (post_id);
@@ -511,3 +505,13 @@ CREATE INDEX idx_reports_target ON reports (target_type, target_id);
 CREATE INDEX idx_reports_status_created ON reports (status, created_at DESC);
 
 CREATE INDEX idx_refresh_token_user ON refresh_token (user_id);
+
+
+CREATE INDEX idx_comments_visible_post_created
+    ON comments (post_id, created_at DESC)
+    WHERE deleted_at IS NULL AND status = 'VISIBLE';
+
+CREATE INDEX idx_comments_parent
+    ON comments (parent_id);
+
+

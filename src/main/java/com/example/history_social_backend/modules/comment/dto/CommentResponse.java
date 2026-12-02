@@ -22,6 +22,4 @@ public class CommentResponse {
     String content;
     Instant createdAt;
     Instant updatedAt;
-    Boolean isVisible;
-    String hiddenReason;
 }

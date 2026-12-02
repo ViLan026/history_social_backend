@@ -18,6 +18,8 @@ import java.util.Optional;
 import java.util.UUID;
 
 public interface PostRepository extends JpaRepository<Post, UUID> {
+    @Query("SELECT p.authorId FROM Post p WHERE p.id = :postId AND p.deletedAt IS NULL")
+    Optional<UUID> findAuthorIdById(@Param("postId") UUID postId);
 
     // Fetch Post kèm media và sources trong một query để tránh N+1.
     @Query("""
